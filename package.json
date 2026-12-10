@@ -401,7 +401,7 @@
 	},
 	"devDependencies": {
 		"@meekojs/eslint-plugin": "^1.15.0",
-		"@meekojs/meeko": "^1.16.0",
+		"@meekojs/meeko": "^1.17.0",
 		"@meekojs/prettier-plugin": "^1.15.0",
 		"@types/node": "^24.19.2",
 		"@types/vscode": "1.144.0",
