@@ -1,0 +1,7 @@
+node_modules/
+dist/
+artifacts/
+.vscode-test/
+.vsix-temp/
+.code-cli/
+pnpm-lock.yaml

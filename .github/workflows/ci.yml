@@ -1,0 +1,49 @@
+name: Verificación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Compilación, tipos, lint y pruebas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm run build
+      - run: pnpm run check
+      - run: pnpm run lint
+      - run: pnpm run format:check
+      - run: pnpm run test
+
+  # Empaqueta el VSIX del sistema y ejecuta las pruebas de host en un VS Code real, como la publicación.
+  vscode-host:
+    name: VS Code (${{ matrix.os }})
+    needs: checks
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm run package:vsix
+      - run: pnpm run test:host:isolated
+        if: runner.os != 'Linux'
+      - run: xvfb-run -a pnpm run test:host:isolated
+        if: runner.os == 'Linux'
