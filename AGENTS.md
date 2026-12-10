@@ -31,4 +31,4 @@ Conventional Commits con descripción en español e imperativo: `fix(live): corr
 
 ## Ideas para Meeko
 
-Lo que falte en `@meekojs/meeko` se anota en `IDEAS.md` del repositorio de Meeko (público: sin datos ni secretos).
+Lo que falte en `@meekojs/meeko` se reporta como incidencia de GitHub en `meekojs/meeko` con el skill global `meeko-feedback` (público: sin datos ni secretos). No edites el repositorio de Meeko para anotarlo.
