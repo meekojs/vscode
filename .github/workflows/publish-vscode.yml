@@ -68,7 +68,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     # La credencial federada de Entra ID confía en este environment
-    # (sujeto `repo:meekojs/vscode:environment:vscode-marketplace`).
+    # (sujeto `repo:meekojs@346854110/vscode@1491004154:environment:vscode-marketplace`).
     environment: vscode-marketplace
     permissions:
       contents: read
