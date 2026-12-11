@@ -1,7 +1,7 @@
-import type { DocumentFormattingParams, DynamicFeature, ErrorHandler, InitializeParams, LanguageClientOptions, Middleware, ServerOptions, StaticFeature } from 'vscode-languageclient/node'
+import type { DocumentFormattingParams, ErrorHandler, LanguageClient, LanguageClientOptions, Middleware, ServerOptions } from 'vscode-languageclient/node'
 
 import * as vscode from 'vscode'
-import { CloseAction, DocumentFormattingRequest, ErrorAction, LanguageClient, State, Trace, TransportKind } from 'vscode-languageclient/node'
+import { CloseAction, DocumentFormattingRequest, ErrorAction, State, Trace, TransportKind } from 'vscode-languageclient/node'
 
 import type { ClassProviderInfo } from './class-providers'
 import type { PlannedClient } from './folder-plan'
@@ -11,8 +11,11 @@ import type { ServerState } from './status'
 import { classProvidersMethod, classSettingsForServer, legacyTailwindExtension, requestClassProviders } from './class-providers'
 import { withDeadline } from './deadline'
 import { DiagnosticOwners } from './diagnostic-owners'
+import { looseComponent, looseSchemes, openComponents, ownerOf } from './document-owner'
 import { freeSlot, globalKey, planClients, reconcileClients } from './folder-plan'
 import { t } from './l10n'
+import { DetachedLanguageClient, MeekoLanguageClient } from './language-client'
+import { ownedDocuments } from './owned-documents'
 import { resolveLanguageServer } from './server-resolution'
 
 /**
@@ -62,107 +65,6 @@ interface ClientTarget {
 	readonly signature: string
 }
 
-/** Esquemas de los documentos fuera de las carpetas del workspace que atiende el cliente global. */
-const looseSchemes: readonly string[] = ['file', 'untitled']
-
-/** Peticiones cuyo primer argumento es el documento, o su URI, y cuyo último es `next`. */
-const documentRequests = [
-	'provideCompletionItem',
-	'provideHover',
-	'provideSignatureHelp',
-	'provideDefinition',
-	'provideDeclaration',
-	'provideTypeDefinition',
-	'provideImplementation',
-	'provideReferences',
-	'provideDocumentHighlights',
-	'provideDocumentSymbols',
-	'provideCodeActions',
-	'provideCodeLenses',
-	'provideDocumentFormattingEdits',
-	'provideDocumentRangeFormattingEdits',
-	'provideDocumentRangesFormattingEdits',
-	'provideOnTypeFormattingEdits',
-	'provideRenameEdits',
-	'prepareRename',
-	'provideDocumentLinks',
-	'provideDocumentColors',
-	'provideFoldingRanges',
-	'provideSelectionRanges',
-	'provideLinkedEditingRange',
-	'provideInlayHints',
-	'provideInlineValues',
-	'provideInlineCompletionItems',
-	'provideDocumentSemanticTokens',
-	'provideDocumentSemanticTokensEdits',
-	'provideDocumentRangeSemanticTokens',
-	'prepareCallHierarchy',
-	'prepareTypeHierarchy',
-	'provideDiagnostics',
-] as const satisfies readonly (keyof Middleware)[]
-
-/** Notificaciones de un documento, o de un evento que lo lleva. */
-const documentNotifications = ['didOpen', 'didChange', 'willSave', 'didSave', 'didClose'] as const satisfies readonly (keyof Middleware)[]
-
-function resourceOf(value: unknown): vscode.Uri {
-	if (value instanceof vscode.Uri) return value
-	const item = value as { uri?: vscode.Uri; document?: { uri: vscode.Uri } }
-	return item.document?.uri ?? (item.uri as vscode.Uri)
-}
-
-/**
- * Cada función de un cliente asocia documentos con `languages.match` y su selector, y un
- * `RelativePattern` de una carpeta también asocia los archivos de una carpeta anidada en ella; el
- * servidor añade selectores propios para CSS. Sólo el middleware ve cada documento, así que
- * descarta lo que pertenece a otro cliente: el documento nunca se abre en este servidor ni se le
- * consulta.
- */
-function ownedDocuments(owns: (uri: vscode.Uri) => boolean): Middleware {
-	const guard =
-		(skipped: () => unknown) =>
-		(...args: unknown[]): unknown => {
-			const next = args.pop() as (...rest: unknown[]) => unknown
-			return owns(resourceOf(args[0])) ? next(...args) : skipped()
-		}
-	const middleware: Record<string, unknown> = { willSaveWaitUntil: guard(() => Promise.resolve([])) }
-	for (const name of documentRequests) middleware[name] = guard(() => undefined)
-	for (const name of documentNotifications) middleware[name] = guard(() => Promise.resolve())
-	return middleware as Middleware
-}
-
-/**
- * Un cliente cuyo formateador de documentos es el único de {@link LanguageServers.formattingEdits}.
- * VS Code ejecuta un formateador por documento y no prueba el siguiente cuando uno no responde
- * nada, y el selector de un cliente también asocia documentos de otro: los de una carpeta anidada
- * en la suya o, en el cliente global, todos los archivos.
- */
-class MeekoLanguageClient extends LanguageClient {
-	override registerFeature(feature: StaticFeature | DynamicFeature<unknown>): void {
-		// La capacidad se sigue anunciando; sólo se omite el proveedor de la capacidad estática.
-		if ('registrationType' in feature && feature.registrationType.method === DocumentFormattingRequest.method) feature.initialize = () => undefined
-		super.registerFeature(feature)
-	}
-
-	/**
-	 * Termina un arranque que no acabó. `stop()` se rechaza antes de que el cliente se ejecute, así
-	 * que sólo la muerte del proceso pone fin a la espera de `initialize`.
-	 */
-	abortStart(): void {
-		// La biblioteca mantiene el proceso privado y no ofrece otra forma de terminar un arranque.
-		;(this as unknown as { _serverProcess?: { kill(): boolean } })._serverProcess?.kill()
-	}
-}
-
-/** Cliente de los documentos fuera de las carpetas del workspace: su servidor no recibe ninguna carpeta del workspace. */
-class DetachedLanguageClient extends MeekoLanguageClient {
-	protected override fillInitializeParams(params: InitializeParams): void {
-		super.fillInitializeParams(params)
-		params.rootPath = null
-		params.rootUri = null
-		params.workspaceFolders = null
-	}
-}
-
 /** Si la extensión de VS Code `id` está instalada y activa, tal como la nombra un proveedor de clases. */
 function extensionActive(id: string): boolean {
 	return vscode.extensions.getExtension(id)?.isActive === true
@@ -200,25 +102,6 @@ function initializationOptions(target: ClientTarget): Record<string, unknown> {
 /** Un servidor al que no se puede preguntar: nunca arrancó, o se detuvo y no se reinició. */
 function down(entry: ClientEntry): boolean {
 	return entry.state === 'failed' || entry.state === 'stopped'
-}
-
-function ownerOf(uri: vscode.Uri): string {
-	return vscode.workspace.getWorkspaceFolder(uri)?.uri.toString() ?? globalKey
-}
-
-/** Un `.meeko` fuera de toda carpeta del workspace, que sólo puede atender el cliente global. */
-function looseComponent(document: vscode.TextDocument): boolean {
-	return document.languageId === 'meeko' && looseSchemes.includes(document.uri.scheme) && ownerOf(document.uri) === globalKey
-}
-
-/**
- * Archivos `.meeko` de un cliente abiertos en pestañas, también las restauradas y aún sin mostrar:
- * el servidor prepara antes sus proyectos, para que los primeros colores no esperen al programa de
- * TypeScript.
- */
-function openComponents(key: string): string[] {
-	const files = vscode.window.tabGroups.all.flatMap((group) => group.tabs.map((tab) => (tab.input instanceof vscode.TabInputText ? tab.input.uri : undefined)))
-	return files.flatMap((uri) => (uri?.scheme === 'file' && uri.fsPath.endsWith('.meeko') && ownerOf(uri) === key ? [uri.fsPath] : []))
 }
 
 /**
