@@ -1,6 +1,6 @@
 # Cambios de Meeko Language
 
-## Sin publicar
+## [1.8.0] - 2026-12-11
 
 - La extensión vive en su propio repositorio (`meekojs/vscode`), fuera del monorepo de Meeko. Usa la subruta `@meekojs/meeko/vscode` del paquete publicado (a partir de `@meekojs/meeko` 1.17) en vez de importar su código fuente, y empaqueta como servidor de reserva el `meeko-language-server` compilado de ese paquete. El nombre (`meeko-language`), el publisher y el identificador no cambian: las instalaciones existentes siguen actualizándose.
 - Con VS Code en un idioma distinto del español, los hovers, el completado, las acciones rápidas, las lentes y las zonas de ejecución del servidor de lenguaje se muestran en inglés; el servidor recibe el idioma del editor. Los diagnósticos del compilador y la documentación del JSDoc de la API siguen en español.
