@@ -21,7 +21,7 @@ Requiere Node.js 24+ y pnpm 12.14.0.
 
 ## Estilo y pruebas
 
-TypeScript estricto, identificadores en inglés, comentarios y textos de usuario como ya están en cada archivo. Prettier: tabuladores, comillas simples, sin punto y coma, un atributo por línea. Imports relativos sin `.js` en `src/`. Las dependencias de producción (`typescript`, `@typescript/typescript6`, `prettier`) llevan versión exacta: el VSIX instala las mismas que fijó el lockfile.
+TypeScript estricto, identificadores en inglés, comentarios y JSDoc en español, como en el núcleo. Los textos de usuario se traducen con `l10n/`. Prettier: tabuladores, comillas simples, sin punto y coma, un atributo por línea. Imports relativos sin `.js` en `src/`. Las dependencias de producción (`typescript`, `@typescript/typescript6`, `prettier`) llevan versión exacta: el VSIX instala las mismas que fijó el lockfile.
 
 Añade una prueba por comportamiento nuevo y una regresión por cada error. Ejecuta sólo las pruebas afectadas; la suite completa y las de host, sólo cuando se pidan.
 

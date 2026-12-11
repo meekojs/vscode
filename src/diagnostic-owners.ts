@@ -18,7 +18,7 @@ export interface DiagnosticRoute {
  * global en cuanto publica los suyos.
  */
 export class DiagnosticOwners {
-	/** Client that shows the diagnostics of each document outside the workspace folders. */
+	/** Cliente que muestra los diagnósticos de cada documento fuera de las carpetas del workspace. */
 	private readonly holders = new Map<string, string>()
 
 	/**
@@ -31,7 +31,7 @@ export class DiagnosticOwners {
 		if (owner !== globalKey) return { accept: client === owner }
 		const holder = this.holders.get(uri)
 		if (count === 0) {
-			// Clearing is harmless for a client that shows nothing, and frees the document for another.
+			// Retirarlos es inocuo para un cliente que no muestra nada, y deja el documento libre para otro.
 			if (holder === client) this.holders.delete(uri)
 			return { accept: true }
 		}

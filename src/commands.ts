@@ -5,7 +5,7 @@ import type { ScaffoldFile, ScaffoldKind } from './scaffold'
 import { t } from './l10n'
 import { clickedFolder, componentFile, endpointFiles, endpointMethods, indentUnit, pageFile, projectRootOf, scaffoldContextKey, scaffoldPrefill, schemaLibrary, takenFile, writtenContent } from './scaffold'
 
-/** The Meeko project of the active file or, without one, of the first workspace folder that is a project. */
+/** El proyecto Meeko del archivo activo o, sin él, de la primera carpeta del workspace que sea un proyecto. */
 function currentProject(): string | undefined {
 	const active = vscode.window.activeTextEditor?.document.uri
 	const fromActive = active?.scheme === 'file' ? projectRootOf(active.fsPath) : undefined
@@ -17,7 +17,7 @@ function currentProject(): string | undefined {
 	return undefined
 }
 
-/** The project and folder of a resource clicked in the explorer; `undefined` from the palette or outside a project. */
+/** El proyecto y la carpeta de un recurso pulsado en el explorador; `undefined` desde la paleta o fuera de un proyecto. */
 function clickedTarget(resource: unknown): undefined | { root: string; folder: string } {
 	if (!(resource instanceof vscode.Uri) || resource.scheme !== 'file') return undefined
 	const folder = clickedFolder(resource.fsPath)
@@ -25,13 +25,13 @@ function clickedTarget(resource: unknown): undefined | { root: string; folder: s
 	return root ? { root, folder } : undefined
 }
 
-/** The indentation of `.meeko` files in this workspace: a tab, or the configured spaces. */
+/** La sangría de los `.meeko` de este workspace: un tabulador o los espacios configurados. */
 function indentation(root: string): string {
 	const editor = vscode.workspace.getConfiguration('editor', { languageId: 'meeko', uri: vscode.Uri.file(root) })
 	return indentUnit(editor.get<boolean>('insertSpaces', true), editor.get<number>('tabSize', 2))
 }
 
-/** Writes the files, never over an existing one, and opens the first. */
+/** Escribe los archivos, sin sobrescribir nunca uno existente, y abre el primero. */
 async function write(files: readonly ScaffoldFile[]): Promise<void> {
 	const taken = takenFile(files)
 	if (taken) {
@@ -47,9 +47,9 @@ async function write(files: readonly ScaffoldFile[]): Promise<void> {
 }
 
 /**
- * Runs a scaffold with the project of the resource clicked in the explorer or, without one, of the
- * active file; reports a missing project or invalid input. `prefill` is the initial value of the
- * input box that the clicked folder implies.
+ * Ejecuta un scaffold con el proyecto del recurso pulsado en el explorador o, sin él, del
+ * archivo activo; avisa si falta el proyecto o la entrada no es válida. `prefill` es el valor
+ * inicial del cuadro de entrada que implica la carpeta pulsada.
  */
 async function scaffold(kind: ScaffoldKind, resource: unknown, build: (root: string, prefill: string | undefined) => Promise<readonly ScaffoldFile[] | string | undefined>): Promise<void> {
 	const clicked = clickedTarget(resource)
@@ -69,7 +69,7 @@ async function scaffold(kind: ScaffoldKind, resource: unknown, build: (root: str
 
 /** «Meeko: nuevo componente», «nueva página» y «nuevo endpoint de API». */
 export function registerScaffoldCommands(): vscode.Disposable {
-	// A prefilled value is a prefix to complete: the cursor goes after it and it is not reported as invalid until edited.
+	// Un valor prerrellenado es un prefijo por completar: el cursor va tras él y no se marca como inválido hasta que se edite.
 	const ask = (prompt: string, placeHolder: string, value: string | undefined, check: (value: string) => string | undefined) =>
 		vscode.window.showInputBox({
 			prompt,
@@ -77,7 +77,7 @@ export function registerScaffoldCommands(): vscode.Disposable {
 			...(value === undefined ? {} : { value, valueSelection: [value.length, value.length] as [number, number] }),
 			validateInput: (input) => (input.trim() && input !== value ? check(input) : undefined),
 		})
-	// The explorer menu entries of package.json show while this context key is set: the extension only activates for Meeko.
+	// Las entradas del menú del explorador de package.json se muestran mientras esta clave de contexto esté activa: la extensión sólo se activa para Meeko.
 	void vscode.commands.executeCommand('setContext', scaffoldContextKey, true)
 	return vscode.Disposable.from(
 		{ dispose: () => void vscode.commands.executeCommand('setContext', scaffoldContextKey, false) },

@@ -35,10 +35,10 @@ function withSlash(uri: string): string {
 	return uri.endsWith('/') ? uri : `${uri}/`
 }
 
-/** Windows compares the paths of `file:` URIs without case, as `workspace.getWorkspaceFolder` does. */
+/** Windows compara las rutas de las URI `file:` sin distinguir mayúsculas, como hace `workspace.getWorkspaceFolder`. */
 const windows = process.platform === 'win32'
 
-/** Form of a folder URI to compare with: with a final slash, and lowercase where the case does not count. */
+/** Forma de una URI de carpeta para comparar: con barra final y en minúsculas donde las mayúsculas no cuentan. */
 function comparable(uri: string, ignoreCase: boolean): string {
 	const folder = withSlash(uri)
 	return ignoreCase && /^file:/i.test(folder) ? folder.toLowerCase() : folder

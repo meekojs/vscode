@@ -6,16 +6,16 @@ import { executionZoneKinds, LatestRequests, zoneDecorationRanges } from './zone
 
 export type { ExecutionZoneItem, ExecutionZoneKind } from './zone-ranges'
 
-/** Custom request of the Meeko language server. */
+/** Petición personalizada del servidor de lenguaje de Meeko. */
 export const executionZonesRequest = 'meeko/executionZones'
 
-/** Setting that turns the decorations on and off. */
+/** Ajuste que activa y desactiva las decoraciones. */
 export const executionZonesSetting = 'meeko.editor.executionZones'
 
-/** Sends `meeko/executionZones`; `null` for a document the server does not model. */
+/** Envía `meeko/executionZones`; `null` para un documento que el servidor no modela. */
 export type ZoneSource = (uri: string) => Promise<{ zones: ExecutionZoneItem[] } | null>
 
-/** Decorations of the zone kinds, from the colors that the extension contributes to themes. */
+/** Decoraciones de los tipos de zona, a partir de los colores que la extensión aporta a los temas. */
 function decorationTypes(extension: vscode.Uri): Record<ExecutionZoneKind, vscode.TextEditorDecorationType> {
 	const icon = (kind: ExecutionZoneKind, theme: 'light' | 'dark') => vscode.Uri.joinPath(extension, 'icons', 'zones', `${kind}-${theme}.svg`)
 	const create = (kind: ExecutionZoneKind) =>
@@ -30,16 +30,16 @@ function decorationTypes(extension: vscode.Uri): Record<ExecutionZoneKind, vscod
 }
 
 /**
- * Shows the execution zones of the visible `.meeko` editors: a bar in the gutter and a faint line
- * color for the code that runs only on the server, on both sides and only in the browser. The
- * first line of each zone explains it on hover.
+ * Muestra las zonas de ejecución de los editores `.meeko` visibles: una barra en el margen y un color
+ * de línea tenue para el código que se ejecuta sólo en el servidor, en ambos lados y sólo en el
+ * navegador. La primera línea de cada zona la explica al pasar el cursor.
  */
 export class ExecutionZoneDecorations implements vscode.Disposable {
 	private readonly types: Record<ExecutionZoneKind, vscode.TextEditorDecorationType>
 	private readonly subscriptions: vscode.Disposable[] = []
 	private readonly timers = new Map<string, ReturnType<typeof setTimeout>>()
 	private readonly requests = new LatestRequests()
-	/** Zones applied to each open document, by URI; the tests read them. */
+	/** Zonas aplicadas a cada documento abierto, por URI; las pruebas las leen. */
 	readonly applied = new Map<string, readonly ExecutionZoneItem[]>()
 
 	constructor(
@@ -53,8 +53,8 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 			vscode.workspace.onDidChangeTextDocument(({ document }) => this.schedule(document)),
 			vscode.workspace.onDidSaveTextDocument((document) => this.schedule(document)),
 			vscode.workspace.onDidCloseTextDocument((document) => this.forget(document.uri.toString())),
-			// Changing the language mode of a visible editor closes and opens the document: the close
-			// drops its state, so the open paints it again, or clears it when it is no longer Meeko.
+			// Cambiar el modo de lenguaje de un editor visible cierra y abre el documento: el cierre
+			// descarta su estado, así que la apertura lo pinta de nuevo, o lo limpia si ya no es Meeko.
 			vscode.workspace.onDidOpenTextDocument((document) => (document.languageId === 'meeko' ? this.schedule(document) : this.clear(document))),
 			vscode.workspace.onDidChangeConfiguration((event) => {
 				if (event.affectsConfiguration(executionZonesSetting)) this.refreshVisible()
@@ -67,7 +67,7 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 		return vscode.workspace.getConfiguration('meeko', document).get<boolean>('editor.executionZones', true)
 	}
 
-	/** Requests and applies the zones of every visible `.meeko` editor. */
+	/** Pide y aplica las zonas de cada editor `.meeko` visible. */
 	refreshVisible(): void {
 		const documents = new Set(vscode.window.visibleTextEditors.map((editor) => editor.document).filter((document) => document.languageId === 'meeko'))
 		for (const document of documents) void this.refresh(document)
@@ -81,13 +81,13 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 			key,
 			setTimeout(() => {
 				this.timers.delete(key)
-				// A hidden document is refreshed when an editor shows it again.
+				// Un documento oculto se refresca cuando un editor lo vuelve a mostrar.
 				if (vscode.window.visibleTextEditors.some((editor) => editor.document.uri.toString() === key)) void this.refresh(document)
 			}, this.delay),
 		)
 	}
 
-	/** Removes the decorations of the visible editors of a document that is not `.meeko` (anymore). */
+	/** Retira las decoraciones de los editores visibles de un documento que (ya) no es `.meeko`. */
 	private clear(document: vscode.TextDocument): void {
 		const key = document.uri.toString()
 		for (const editor of vscode.window.visibleTextEditors) {
@@ -96,7 +96,7 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 		}
 	}
 
-	/** Drops the state of a closed document; a request in flight for it is discarded when it answers. */
+	/** Descarta el estado de un documento cerrado; una petición en vuelo para él se descarta al responder. */
 	private forget(key: string): void {
 		clearTimeout(this.timers.get(key))
 		this.timers.delete(key)
@@ -104,15 +104,15 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 		this.applied.delete(key)
 	}
 
-	/** Requests the zones of one document and decorates its visible editors. */
+	/** Pide las zonas de un documento y decora sus editores visibles. */
 	async refresh(document: vscode.TextDocument): Promise<void> {
-		// A closed document has no editors, and its state would never be dropped again.
+		// Un documento cerrado no tiene editores, y su estado nunca se volvería a descartar.
 		if (document.isClosed) return
 		const key = document.uri.toString()
 		const turn = this.requests.begin(key)
 		let zones: readonly ExecutionZoneItem[] = []
-		// The server models open documents of any scheme, not only files on disk; without a client
-		// for the document, or when the server does not model it, the answer is no zones.
+		// El servidor modela documentos abiertos de cualquier esquema, no sólo archivos en disco; sin un cliente
+		// para el documento, o cuando el servidor no lo modela, la respuesta es sin zonas.
 		if (this.enabled(document)) {
 			try {
 				zones = (await this.source(key))?.zones ?? []
@@ -120,7 +120,7 @@ export class ExecutionZoneDecorations implements vscode.Disposable {
 				zones = []
 			}
 		}
-		// A newer request for the same document wins, and a document closed meanwhile keeps no state.
+		// Una petición más reciente para el mismo documento gana, y un documento cerrado entretanto no conserva estado.
 		if (!this.requests.isCurrent(key, turn)) return
 		this.applied.set(key, zones)
 		const lines = { lineCount: document.lineCount, lineLength: (line: number) => document.lineAt(line).range.end.character }

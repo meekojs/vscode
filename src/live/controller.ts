@@ -64,7 +64,7 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		}
 	}
 
-	/** Relative paths are accepted only for files inside a current local workspace folder. */
+	/** Las rutas relativas sólo se aceptan para archivos dentro de una carpeta local actual del workspace. */
 	const workspacePath = (uri: vscode.Uri): string | undefined => {
 		if (uri.scheme !== 'file') return undefined
 		const folder = vscode.workspace.getWorkspaceFolder(uri)
@@ -119,7 +119,7 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		const live = settings()
 		const activeEditor = vscode.window.activeTextEditor?.document
 		const active = activeEditor?.languageId === 'meeko' && workspacePath(activeEditor.uri) !== undefined
-		// A record whose process ended without removing it (a killed meeko dev) no longer counts.
+		// Un registro cuyo proceso terminó sin retirarlo (un meeko dev matado) ya no cuenta.
 		for (const [key, off] of bridgesOff) if (!isAlive(off.pid)) bridgesOff.delete(key)
 		if (!live.enabled || (connections.size === 0 && bridgesOff.size === 0 && !active)) {
 			status.hide()
@@ -189,7 +189,7 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 
 	const connect = (uri: vscode.Uri): void => {
 		if (disposed || !settings().enabled) return
-		// The watcher also reports descriptors of linked packages and of temporary projects under `.meeko/`.
+		// El observador también informa de descriptores de paquetes enlazados y de proyectos temporales bajo `.meeko/`.
 		const path = workspacePath(uri)
 		if (!path || !isWorkspaceBridgeDescriptor(path)) return
 		const key = uri.fsPath
@@ -237,7 +237,7 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		} catch {
 			off = undefined
 		}
-		// A folder can be removed while the asynchronous read is in progress.
+		// Una carpeta puede retirarse mientras la lectura asíncrona está en curso.
 		if (disposed || !settings().enabled || workspacePath(uri) === undefined) return
 		if (off && isAlive(off.pid)) bridgesOff.set(uri.fsPath, off)
 		else bridgesOff.delete(uri.fsPath)

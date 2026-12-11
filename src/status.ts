@@ -45,7 +45,7 @@ export function serverStatus(state: ServerState | undefined): ServerStatus {
 	if (!state) return { text: t('Meeko: no server'), detail: t('No language server handles this file'), severity: 'information', busy: false, command: restart }
 	const label = serverLabel(state.resolution)
 	if (state.state === 'stopped') {
-		// It did start: the click brings it back, and the output is one command away.
+		// Sí llegó a arrancar: el clic lo reinicia y la salida queda a un comando.
 		return { text: `Meeko: error (${label})`, detail: t('The language server for "{0}" stopped unexpectedly', state.folder), severity: 'error', busy: false, command: restart }
 	}
 	if (state.state === 'failed') {

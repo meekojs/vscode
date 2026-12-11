@@ -291,8 +291,8 @@ export class SseParser {
 	push(chunk: string): boolean {
 		if (this.rejected) return false
 		const incoming = chunk.replace(/\r\n?/g, '\n')
-		// Process complete frames before retaining the incomplete tail. A large chunk can
-		// contain many valid small events without counting them as a single frame.
+		// Procesa las tramas completas antes de retener la cola incompleta. Un fragmento grande puede
+		// contener muchos eventos pequeños válidos sin contarlos como una sola trama.
 		this.buffer += incoming
 		let end: number
 		while ((end = this.buffer.indexOf('\n\n')) >= 0) {

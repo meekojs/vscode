@@ -118,7 +118,7 @@ export class BridgeConnection {
 			descriptor = JSON.parse(await readFile(this.options.descriptor, 'utf8')) as Partial<EditorBridgeDescriptor>
 		} catch (error) {
 			this.options.log?.(`Meeko live: no se pudo leer ${this.options.descriptor}: ${error instanceof Error ? error.message : String(error)}`)
-			// A descriptor being written is read again on its change event; a missing one is dropped by the watcher.
+			// Un descriptor que se está escribiendo se vuelve a leer en su evento de cambio; el observador descarta uno que falta.
 			this.schedule(generation)
 			return
 		}
@@ -159,7 +159,7 @@ export class BridgeConnection {
 				response.on('data', (chunk: string) => {
 					if (generation !== this.generation || parser.push(chunk)) return
 					this.options.log?.(`Meeko live: evento SSE superior al límite permitido; se cierra la conexión con ${url.href}`)
-					// Wait for the descriptor to change before trying the same oversized stream again.
+					// Espera a que cambie el descriptor antes de intentar de nuevo el mismo flujo demasiado grande.
 					this.stop()
 				})
 				response.on('end', () => this.lost(generation))

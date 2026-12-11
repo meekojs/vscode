@@ -15,7 +15,7 @@ interface SnippetDefinition {
 const definitions: Record<SnippetContext, Readonly<Record<string, SnippetDefinition>>> = { script: scriptSnippets, template: templateSnippets }
 const previewLanguage: Record<SnippetContext, string> = { script: 'ts', template: 'html' }
 
-/** The text that the snippet inserts before editing its fields, for the details of the suggestion. */
+/** El texto que inserta el fragmento antes de editar sus campos, para el detalle de la sugerencia. */
 function preview(body: string): string {
 	const values = new Map<string, string>()
 	for (const field of body.matchAll(/\$\{(\d+):([^{}]*)\}/g)) values.set(field[1]!, field[2]!)

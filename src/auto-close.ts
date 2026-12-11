@@ -38,7 +38,7 @@ export function registerAutoClosingTags(client: (uri: vscode.Uri) => LanguageCli
 				.then(
 					async (snippet) => {
 						const active = vscode.window.activeTextEditor
-						// Typing went on, or the cursor left the tag: the closing tag would land in the wrong place.
+						// Se siguió escribiendo o el cursor salió de la etiqueta: el cierre acabaría en un sitio equivocado.
 						const applies = tagCloseApplies({
 							snippet,
 							sameDocument: active?.document === document,

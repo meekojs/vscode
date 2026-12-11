@@ -3,14 +3,14 @@ import { dirname, isAbsolute, join, relative } from 'node:path'
 
 import { t } from './l10n'
 
-/** A file that a «Meeko: nuevo…» command writes; `append` adds to an existing file instead. */
+/** Un archivo que escribe un comando «Meeko: nuevo…»; `append` añade a un archivo existente en lugar de sobrescribirlo. */
 export interface ScaffoldFile {
 	readonly path: string
 	readonly content: string
 	readonly append?: boolean
 }
 
-/** The Meeko project that contains `path`: the nearest folder with `meeko.config.*` or `app/pages`. */
+/** El proyecto Meeko que contiene `path`: la carpeta más cercana con `meeko.config.*` o `app/pages`. */
 export function projectRootOf(path: string): string | undefined {
 	for (let current = path; ; current = dirname(current)) {
 		if (['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs'].some((name) => existsSync(join(current, name))) || existsSync(join(current, 'app', 'pages'))) return current
@@ -27,7 +27,7 @@ const camel = (text: string): string => {
 const routeSegment = /^(?:[a-z0-9][a-z0-9-]*|\[(?:\.\.\.)?[A-Za-z_$][\w$]*\])$/
 const componentSegment = /^[A-Z][A-Za-z0-9]*$/
 
-/** Segments of a route such as `/users/[id]`, or a message when it is not one. */
+/** Segmentos de una ruta como `/users/[id]`, o un mensaje si no lo es. */
 function routeSegments(route: string): string[] | string {
 	const path = route.trim().replace(/^\/api(?=\/|$)/, '')
 	if (!path.startsWith('/')) return t('The route starts with /, for example /users/[id]')
@@ -37,8 +37,8 @@ function routeSegments(route: string): string[] | string {
 }
 
 /**
- * `AppCard` → `app/components/App/Card.meeko` when `app/components/App` exists (autoimports name a
- * component by its folders and file), else `app/components/AppCard.meeko`. `App/Card` is a path.
+ * `AppCard` → `app/components/App/Card.meeko` cuando existe `app/components/App` (los autoimports
+ * nombran un componente por sus carpetas y su archivo), si no `app/components/AppCard.meeko`. `App/Card` es una ruta.
  */
 export function componentFile(root: string, name: string, indent = '  '): ScaffoldFile | string {
 	const trimmed = name.trim().replace(/\.meeko$/, '')
@@ -69,7 +69,7 @@ export function pageFile(root: string, route: string, indent = '  '): ScaffoldFi
 	}
 }
 
-/** The Standard Schema library of the project, from its `package.json`. */
+/** La librería Standard Schema del proyecto, según su `package.json`. */
 export function schemaLibrary(root: string): 'valibot' | 'zod' | undefined {
 	try {
 		const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, Record<string, string> | undefined>
@@ -84,9 +84,9 @@ const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 export type EndpointMethod = (typeof methods)[number]
 
 /**
- * An API endpoint and its public schemas, which `meeko check` requires: `GET /users/[id]` →
- * `server/api/users/[id].get.ts` with `getUsersById{Params,Response}` in
- * `shared/schemas/users.ts`, added to that file when it exists.
+ * Un endpoint de API y sus esquemas públicos, que exige `meeko check`: `GET /users/[id]` →
+ * `server/api/users/[id].get.ts` con `getUsersById{Params,Response}` en
+ * `shared/schemas/users.ts`, añadidos a ese archivo cuando existe.
  */
 export function endpointFiles(root: string, method: EndpointMethod, route: string, library: 'valibot' | 'zod', indent = '  '): ScaffoldFile[] | string {
 	const segments = routeSegments(route)

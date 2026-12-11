@@ -20,7 +20,7 @@ import { ExecutionZoneDecorations, executionZonesRequest } from './zones'
 /** API que devuelve la activación; las pruebas la usan para saber qué servidor se eligió. */
 export interface MeekoExtensionApi {
 	readonly server: ResolvedLanguageServer | undefined
-	/** Server selected for a file in a multi-root workspace. */
+	/** Servidor elegido para un archivo en un workspace multirraíz. */
 	serverFor(uri: vscode.Uri): ResolvedLanguageServer | undefined
 	/** Estado del servidor que atiende un archivo, también si no arrancó. */
 	serverState(uri: vscode.Uri): ServerState | undefined
@@ -35,12 +35,12 @@ export interface MeekoExtensionApi {
 let zones: ExecutionZoneDecorations | undefined
 let servers: LanguageServers | undefined
 
-/** VS Code's command behind the reference lenses of the server. */
+/** Comando de VS Code detrás de las lentes de referencias del servidor. */
 const showReferences = 'editor.action.showReferences'
 
 /**
- * The server sends `editor.action.showReferences` with LSP arguments; VS Code's command needs a
- * `Uri`, a `Position` and `Location`s.
+ * El servidor envía `editor.action.showReferences` con argumentos LSP; el comando de VS Code
+ * necesita una `Uri`, una `Position` y `Location`s.
  */
 function referenceLens(lens: vscode.CodeLens, current: LanguageClient): vscode.CodeLens {
 	const command = lens.command
@@ -84,7 +84,7 @@ function registerServerStatus(state: (uri: vscode.Uri) => ServerState | undefine
 export async function activate(context: vscode.ExtensionContext): Promise<MeekoExtensionApi> {
 	setupHotReload(context)
 
-	// Before any text is shown: the pure modules translate through `t`, which has no `vscode` import.
+	// Antes de mostrar ningún texto: los módulos puros traducen mediante `t`, que no importa `vscode`.
 	setTranslator(vscode.l10n.t)
 	const output = vscode.window.createOutputChannel('Meeko', { log: true })
 	context.subscriptions.push(output)
@@ -100,7 +100,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 	servers = current
 	const status = registerServerStatus((uri) => current.stateFor(uri))
 	const refresh = (force = false): Promise<void> => current.refresh(force).catch((error: unknown) => output.error(`No se pudo reiniciar Meeko: ${String(error)}`))
-	// Nothing below needs a running server: a server that fails to start leaves all of it working.
+	// Nada de lo siguiente necesita un servidor en marcha: si uno no arranca, todo ello sigue funcionando.
 	context.subscriptions.push(
 		status,
 		registerSnippetCompletion(),
@@ -112,7 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		vscode.workspace.onDidChangeWorkspaceFolders(() => void refresh()),
 		vscode.workspace.onDidOpenTextDocument((document) => current.documentOpened(document)),
 		vscode.workspace.onDidCloseTextDocument((document) => current.documentClosed(document)),
-		// One formatter for every `.meeko`: each client would register its own for documents of another.
+		// Un único formateador para todos los `.meeko`: cada cliente registraría el suyo para los documentos de otro.
 		vscode.languages.registerDocumentFormattingEditProvider({ language: 'meeko' }, { provideDocumentFormattingEdits: (document, options, token) => current.formattingEdits(document, options, token) }),
 		vscode.workspace.onDidChangeConfiguration((event) => {
 			if (event.affectsConfiguration('meeko.languageServer')) void refresh()
@@ -136,12 +136,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
 		live: registerLiveValues(context, output),
 	}
-	// An older workspace server has no zones; it answers the request with an error, shown as no zones.
+	// Un servidor de workspace antiguo no tiene zonas; responde a la petición con un error, que se muestra como sin zonas.
 	zones = new ExecutionZoneDecorations(context.extensionUri, (uri) => {
 		const client = servers?.clientFor(vscode.Uri.parse(uri))
 		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
 	})
-	// A failed start is reported by `LanguageServers` and never rejects the activation.
+	// `LanguageServers` informa de un arranque fallido, que nunca rechaza la activación.
 	await refresh()
 	return api
 }

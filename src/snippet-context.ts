@@ -3,20 +3,20 @@ import { endsInLiteralOrComment, scanInterpolations, sectionAt, tagAt } from '@m
 /** Bloque cuyo contenido admite fragmentos en una posición. */
 export type SnippetContext = 'script' | 'template'
 
-/** Comments and tags can hold a `{` that opens no interpolation. */
+/** Los comentarios y las etiquetas pueden contener un `{` que no abre ninguna interpolación. */
 const notTemplateText = /<!--[\s\S]*?-->|<[A-Za-z](?:[^>"']|"[^"]*"|'[^']*')*>/g
 
 function acceptsTemplateSnippet(source: string, contentStart: number, offset: number): boolean {
 	if (tagAt(source, offset)) return false
 	const before = source.slice(contentStart, offset)
-	// An unfinished comment or tag name: `<`, `<di`, `</di`.
+	// Un comentario o un nombre de etiqueta sin terminar: `<`, `<di`, `</di`.
 	if (before.lastIndexOf('<!--') > before.lastIndexOf('-->') || /<\/?[^\s<>]*$/.test(before)) return false
 	return scanInterpolations(before.replace(notTemplateText, ' ')).unterminated === undefined
 }
 
 function acceptsScriptSnippet(source: string, contentStart: number, offset: number): boolean {
 	const before = source.slice(contentStart, offset)
-	// `value.m`: a member is being written, and a statement cannot go there.
+	// `value.m`: se está escribiendo un miembro, y ahí no cabe una sentencia.
 	return !/\.[^\S\r\n]*[\w$]*$/.test(before) && !endsInLiteralOrComment(before)
 }
 
