@@ -117,17 +117,6 @@
 		"configuration": {
 			"title": "Meeko",
 			"properties": {
-				"meeko.classes.completion": {
-					"type": "string",
-					"enum": [
-						"auto",
-						"on",
-						"off"
-					],
-					"default": "auto",
-					"scope": "resource",
-					"description": "%config.classes.completion.description%"
-				},
 				"meeko.classes.hover": {
 					"type": "string",
 					"enum": [
@@ -144,12 +133,6 @@
 					"default": true,
 					"scope": "resource",
 					"description": "%config.classes.definition.description%"
-				},
-				"meeko.cssVariables.completion": {
-					"type": "boolean",
-					"default": true,
-					"scope": "resource",
-					"description": "%config.cssVariables.completion.description%"
 				},
 				"meeko.cssVariables.hover": {
 					"type": "boolean",

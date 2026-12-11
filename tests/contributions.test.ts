@@ -101,15 +101,15 @@ test('Tailwind defaults support Meeko attributes without changing user settings'
 	assert.deepEqual(manifest.contributes.configurationDefaults['tailwindCSS.includeLanguages'], { meeko: 'html' })
 	// Every key: a language default replaces the whole object, and attribute names are "other".
 	assert.deepEqual(manifest.contributes.configurationDefaults['[meeko]']?.['editor.quickSuggestions'], { other: 'on', comments: 'off', strings: 'on' })
-	assert.equal(manifest.contributes.configuration.properties['meeko.classes.completion']?.default, 'auto')
 })
 
 test('CSS features have independent resource settings and activate in CSS-only Meeko workspaces', () => {
-	for (const name of ['cssVariables.completion', 'cssVariables.hover', 'cssVariables.definition', 'cssVariables.references', 'cssVariables.rename', 'classes.definition']) {
+	for (const name of ['cssVariables.hover', 'cssVariables.definition', 'cssVariables.references', 'cssVariables.rename', 'classes.definition']) {
 		const setting = manifest.contributes.configuration.properties[`meeko.${name}`]
 		assert.deepEqual([setting?.type, setting?.default, setting?.scope], ['boolean', true, 'resource'], name)
 	}
 	assert.equal(manifest.contributes.configuration.properties['meeko.classes.hover']?.default, 'auto')
+	for (const name of ['classes.completion', 'cssVariables.completion']) assert.equal(manifest.contributes.configuration.properties[`meeko.${name}`], undefined, `the extension offers no CSS completion: ${name}`)
 	assert.ok(manifest.activationEvents.includes('workspaceContains:**/meeko.config.{ts,js,mts,mjs,cts,cjs}'))
 })
 

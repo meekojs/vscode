@@ -15,11 +15,12 @@ try {
 	await mkdir(join(consumer, '.vscode'), { recursive: true })
 	await writeFile(join(consumer, 'package.json'), '{"private":true,"type":"module"}\n')
 	await writeFile(join(consumer, 'meeko.config.ts'), 'throw new Error("CSS must not execute config"); export default {}\n')
-	await writeFile(join(consumer, '.vscode/settings.json'), JSON.stringify({ 'meeko.languageServer.preferWorkspace': false, 'meeko.classes.completion': 'off' }))
+	// Ajustes de completado que ya no existen: la extensión no debe hacerles caso.
+	await writeFile(join(consumer, '.vscode/settings.json'), JSON.stringify({ 'meeko.languageServer.preferWorkspace': false, 'meeko.classes.completion': 'on', 'meeko.cssVariables.completion': true }))
 	await writeFile(join(consumer, 'app/styles/main.css'), '@import "./tokens.css"; @import "./utilities/variant.css";\n')
 	await writeFile(join(consumer, 'app/styles/tokens.css'), '@theme { --meeko-host-inverted: #123456; }\n')
 	await writeFile(join(consumer, 'app/styles/utilities/variant.css'), '@utility inverted { color: var(--meeko-host-inverted); }\n')
-	await writeFile(join(consumer, 'app/components/Example.meeko'), '<template><p style="color: var(--meeko-host-inverted)">Example</p></template><style>.example { color: var(--meeko-host-inverted); }</style>\n')
+	await writeFile(join(consumer, 'app/components/Example.meeko'), '<template><p class="" style="color: var(--meeko-host-inverted)">Example</p></template><style>.example { color: var(--meeko-host-inverted); }</style>\n')
 	process.env.MEEKO_HOST_CONSUMER = consumer
 	const executable = process.env.MEEKO_HOST_VSCODE ?? (process.platform === 'win32' ? join(process.env.LOCALAPPDATA, 'Programs/Microsoft VS Code/Code.exe') : undefined)
 	await runTests({

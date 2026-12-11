@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## Sin publicar
+
+- La extensión ya no ofrece completado CSS: ni clases en `class`, ni variables CSS en `.meeko` y `.css`, ni propiedades y valores dentro de `<style>`. Se quitan los ajustes `meeko.classes.completion` y `meeko.cssVariables.completion`. El hover, la definición, las referencias y el renombrado de clases y variables no cambian, y las sugerencias de Tailwind CSS IntelliSense siguen disponibles.
+
 ## [1.8.0] - 2026-12-11
 
 - La extensión vive en su propio repositorio (`meekojs/vscode`), fuera del monorepo de Meeko. Usa la subruta `@meekojs/meeko/vscode` del paquete publicado (a partir de `@meekojs/meeko` 1.17) en vez de importar su código fuente, y empaqueta como servidor de reserva el `meeko-language-server` compilado de ese paquete. El nombre (`meeko-language`), el publisher y el identificador no cambian: las instalaciones existentes siguen actualizándose.

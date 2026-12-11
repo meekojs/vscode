@@ -195,22 +195,22 @@ pnpm run test:host:isolated
 
 ## Variables CSS y controles independientes
 
-Meeko ofrece completado, hover, «Ir a definición», búsqueda de referencias y renombrado de variables CSS en `<style>` y estilos inline de `.meeko`, y en archivos `.css` de paquetes con `meeko.config.*`. Atiende las hojas con el lenguaje `css` y con los que declaran los [proveedores de clases](#proveedores-de-clases) del proyecto, como `tailwindcss` con `@meekojs/ui`. Abrir sólo una hoja CSS activa la extensión en un workspace Meeko; el soporte CSS registra únicamente esas funciones de variables, sin hacerse cargo del formato ni de los diagnósticos de CSS.
+La extensión no ofrece completado CSS: ni clases, ni variables, ni propiedades o valores dentro de `<style>`. Las sugerencias de utilidades las aporta Tailwind CSS IntelliSense (véase [Tailwind CSS](#tailwind-css)).
+
+Meeko ofrece hover, «Ir a definición», búsqueda de referencias y renombrado de variables CSS en `<style>` y estilos inline de `.meeko`, y en archivos `.css` de paquetes con `meeko.config.*`. Atiende las hojas con el lenguaje `css` y con los que declaran los [proveedores de clases](#proveedores-de-clases) del proyecto, como `tailwindcss` con `@meekojs/ui`. Abrir sólo una hoja CSS activa la extensión en un workspace Meeko; el soporte CSS registra únicamente esas funciones de variables, sin hacerse cargo del formato ni de los diagnósticos de CSS.
 
 Las fuentes son la hoja abierta, `app/styles/main.css`, sus imports locales y la hoja procesada `.meeko/styles/main.css` cuando existe. Los cambios sin guardar en hojas importadas se reflejan entre documentos y al cerrarlas vuelve a contar la versión guardada. El hover muestra el valor y su archivo; la definición prioriza las fuentes escritas frente al CSS generado. Las hojas CSS se leen sin ejecutar la configuración ni plugins del proyecto, también en workspaces no confiables. No se escanea todo el disco: los imports quedan dentro del paquete y tienen un límite de 64 archivos. Los componentes `.meeko` conservan además sus fuentes de estilos globales y las reglas de visibilidad de `scoped`.
 
 | Ajuste                          | Predeterminado | Controla únicamente                   |
 | ------------------------------- | -------------- | ------------------------------------- |
-| `meeko.cssVariables.completion` | `true`         | Sugerencias de variables CSS          |
 | `meeko.cssVariables.hover`      | `true`         | Hover de variables CSS                |
 | `meeko.cssVariables.definition` | `true`         | Ir a definición de variables CSS      |
 | `meeko.cssVariables.references` | `true`         | Buscar referencias de variables CSS   |
 | `meeko.cssVariables.rename`     | `true`         | Renombrar variables CSS               |
-| `meeko.classes.completion`      | `"auto"`       | Sugerencias de clases en `.meeko`     |
 | `meeko.classes.hover`           | `"auto"`       | Hover de clases en `.meeko`           |
 | `meeko.classes.definition`      | `true`         | Ir a definición de clases en `.meeko` |
 
-Todos tienen ámbito de recurso y se actualizan sin reiniciar el servidor. Por ejemplo, `"meeko.classes.completion": "off"` conserva las variables y el hover de clases. Para mantener el comportamiento anterior, donde ese ajuste apagaba también el hover de clases, añade `"meeko.classes.hover": "off"`. Cada ajuste de variables afecta sólo a las sugerencias o información aportadas por Meeko: otros proveedores de VS Code o Tailwind pueden seguir aportando las suyas.
+Todos tienen ámbito de recurso y se actualizan sin reiniciar el servidor. Por ejemplo, `"meeko.classes.hover": "off"` conserva la definición de clases y todas las funciones de variables. Cada ajuste de variables afecta sólo a las sugerencias o información aportadas por Meeko: otros proveedores de VS Code o Tailwind pueden seguir aportando las suyas.
 
 Otros clientes LSP pueden comunicar `meeko.cssVariables` mediante `workspace/configuration`, `initializationOptions.cssVariables` o una notificación de configuración con `settings.meeko.cssVariables`. Para hojas CSS necesitan sincronizar los documentos; el servidor registra dinámicamente los proveedores que el cliente admite. Las referencias y el renombrado leen las fuentes actuales de `app/`, los componentes raíz y los imports locales indexados del mismo paquete. Los buffers abiertos tienen prioridad. Se excluyen los artefactos generados, dependencias, carpetas ocultas y paquetes anidados; el recorrido se limita a 2000 archivos/directorios y 16 MiB. Si la cobertura es incompleta o no se puede analizar el CSS, las operaciones sobre variables compartidas informan de la limitación en lugar de devolver una edición parcial.
 
@@ -220,17 +220,17 @@ El renombrado exige un nombre completo como `--color-brand` y una declaración e
 
 ## Tailwind CSS
 
-Instala la extensión oficial **Tailwind CSS IntelliSense** (`bradlc.vscode-tailwindcss`) y configura Tailwind en el proyecto. Esta extensión aporta las utilidades, variantes, valores y documentación de Tailwind; Meeko aporta el análisis de componentes y las clases CSS escritas en sus `<style>` y en `app/styles/main.css`, incluidos sus imports locales.
+Instala la extensión oficial **Tailwind CSS IntelliSense** (`bradlc.vscode-tailwindcss`) y configura Tailwind en el proyecto. Esta extensión aporta las utilidades, variantes, valores y documentación de Tailwind; Meeko aporta el análisis de componentes y el hover y la definición de las clases CSS escritas en sus `<style>` y en `app/styles/main.css`, incluidos sus imports locales.
 
 Meeko Language registra automáticamente `tailwindCSS.includeLanguages: { "meeko": "html" }` y activa `editor.quickSuggestions.strings` para `[meeko]`. Son valores predeterminados de VS Code: respetan tus ajustes explícitos y no escriben en `settings.json`. [VS Code documenta `configurationDefaults` para otras configuraciones registradas](https://code.visualstudio.com/api/references/contribution-points#contributes.configurationDefaults).
 
-`meeko.classes.completion` y `meeko.classes.hover` controlan por separado sus funciones de clases de Meeko:
+`meeko.classes.hover` controla el hover de clases de Meeko:
 
 - `auto` (predeterminado): si el proyecto declara un [proveedor de clases](#proveedores-de-clases) y la extensión que lo atiende (como Tailwind CSS IntelliSense) está activa, le deja las clases que sólo tiene la hoja procesada `.meeko/styles/main.css`. Conserva las clases escritas en componentes y hojas fuente. Sin proveedor declarado, o con su extensión inactiva, Meeko las ofrece todas.
 - `on`: incluye también las clases de la hoja procesada.
-- `off`: desactiva sólo la función elegida. La definición se controla con `meeko.classes.definition`; las variables tienen sus propios ajustes.
+- `off`: desactiva el hover de clases. La definición se controla con `meeko.classes.definition`; las variables tienen sus propios ajustes.
 
-Las cadenas de `bind:class="active.value ? 'bg-blue-500' : 'bg-gray-500'"` reciben sugerencias de clases; no hace falta añadir `bind:class` a `tailwindCSS.classAttributes`, porque el atributo `class` predeterminado reconoce el prefijo `:`. Meeko conserva además el análisis TypeScript de la expresión.
+Las cadenas de `bind:class="active.value ? 'bg-blue-500' : 'bg-gray-500'"` reciben las sugerencias de Tailwind CSS IntelliSense; no hace falta añadir `bind:class` a `tailwindCSS.classAttributes`, porque el atributo `class` predeterminado reconoce el prefijo `:`. Meeko conserva además el análisis TypeScript de la expresión.
 
 Para funciones como `clsx` y `cn` dentro del `<script>`, configura las funciones que realmente usa tu proyecto:
 
@@ -253,7 +253,7 @@ export default defineMeekoConfig({
 })
 ```
 
-Hasta que lo declare, Meeko ofrece también las clases generadas, junto a las de Tailwind IntelliSense: el servidor ya no busca `tailwindcss` en el `package.json` ni en los `@import` de las hojas. En un workspace de confianza el servidor ejecuta la configuración y sus módulos, así que conoce la declaración sin `meeko dev`. En uno no confiable no ejecuta nada: lee `css.classProviders` cuando es un array literal y el manifiesto `.meeko/manifests/class-providers.json`, que `meeko dev` y `meeko check` escriben con lo que declaran los módulos. Las clases que se dejan al proveedor son las de `.meeko/styles/main.css`, que también escribe `meeko dev`. Meeko no clasifica individualmente esa hoja: en `auto`, con el proveedor activo, también deja sus clases de terceros que no tienen una definición fuente indexada.
+Hasta que lo declare, el hover de Meeko incluye también las clases generadas: el servidor ya no busca `tailwindcss` en el `package.json` ni en los `@import` de las hojas. En un workspace de confianza el servidor ejecuta la configuración y sus módulos, así que conoce la declaración sin `meeko dev`. En uno no confiable no ejecuta nada: lee `css.classProviders` cuando es un array literal y el manifiesto `.meeko/manifests/class-providers.json`, que `meeko dev` y `meeko check` escriben con lo que declaran los módulos. Las clases que se dejan al proveedor son las de `.meeko/styles/main.css`, que también escribe `meeko dev`. Meeko no clasifica individualmente esa hoja: en `auto`, con el proveedor activo, también deja sus clases de terceros que no tienen una definición fuente indexada.
 
 La extensión pide al servidor los proveedores del proyecto de cada componente (`meeko/classProviders`) y le comunica cuáles de sus extensiones están activas. En otros clientes LSP, envía `meeko.classes` mediante `workspace/configuration` (o `initializationOptions.classes`) con `activeExtensions`, los ids de las extensiones activas entre las que nombran los proveedores; la petición `meeko/classProviders`, con `{ textDocument: { uri } }`, devuelve `{ providers: [{ name, vscode, languages }] }`. Un cliente que sólo envía `tailwindActive: true`, como los anteriores a 1.12, cuenta como si `bradlc.vscode-tailwindcss` estuviera activa; si el proyecto no declara ningún proveedor, el servidor respeta esa señal y deja igualmente las clases generadas.
 

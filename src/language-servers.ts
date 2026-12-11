@@ -9,6 +9,7 @@ import type { ResolvedLanguageServer } from './server-resolution'
 import type { ServerState } from './status'
 
 import { classProvidersMethod, classSettingsForServer, legacyTailwindExtension, requestClassProviders } from './class-providers'
+import { insideStyle, withoutCssCompletion } from './css-completion'
 import { withDeadline } from './deadline'
 import { DiagnosticOwners } from './diagnostic-owners'
 import { looseComponent, looseSchemes, openComponents, ownerOf } from './document-owner'
@@ -82,20 +83,18 @@ function initializationOptions(target: ClientTarget): Record<string, unknown> {
 		trusted: target.trusted,
 		warmup: enabled('languageServer.warmup'),
 		warmupFiles: openComponents(target.plan.key),
-		classes: {
-			completion: configuration.get<string>('classes.completion', 'auto'),
+		classes: withoutCssCompletion('meeko.classes', {
 			hover: configuration.get<string>('classes.hover', 'auto'),
 			definition: enabled('classes.definition'),
 			// Los proveedores de clases no se conocen antes de que arranque el servidor: workspace/configuration añade activeExtensions.
 			tailwindActive: extensionActive(legacyTailwindExtension),
-		},
-		cssVariables: {
-			completion: enabled('cssVariables.completion'),
+		}),
+		cssVariables: withoutCssCompletion('meeko.cssVariables', {
 			hover: enabled('cssVariables.hover'),
 			definition: enabled('cssVariables.definition'),
 			references: enabled('cssVariables.references'),
 			rename: enabled('cssVariables.rename'),
-		},
+		}),
 	}
 }
 
@@ -417,12 +416,18 @@ export class LanguageServers {
 					return Promise.all(
 						values.map(async (value: unknown, index: number) => {
 							const item = params.items[index]
-							if (item?.section !== 'meeko.classes') return value
-							return classSettingsForServer(value, await this.classProviders(entry, item.scopeUri), extensionActive)
+							const settings = withoutCssCompletion(item?.section, value)
+							if (item?.section !== 'meeko.classes') return settings
+							return classSettingsForServer(settings, await this.classProviders(entry, item.scopeUri), extensionActive)
 						}),
 					)
 				},
 				...(detached ? { workspaceFolders: () => null, didChangeWorkspaceFolders: () => Promise.resolve() } : {}),
+			},
+			// La extensión no ofrece completado en `<style>`; los ajustes ya lo apagan en clases y variables.
+			provideCompletionItem: (document, position, context, token, next) => {
+				if (!owns(document.uri) || (document.languageId === 'meeko' && insideStyle(document.getText(), document.offsetAt(position)))) return undefined
+				return next(document, position, context, token)
 			},
 			provideCodeLenses: async (document, token, next) => {
 				if (!owns(document.uri)) return undefined

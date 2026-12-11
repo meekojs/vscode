@@ -143,14 +143,13 @@ exports.run = async function run() {
 		'Completado de señal',
 	)
 
-	// Clases en class="…": las del <style> propio y las de app/styles/main.css, con la regla al resolver.
+	// La extensión no ofrece completado de clases en class="…": ni las del <style> propio ni las de app/styles/main.css.
+	// Las sugerencias de palabras del documento (tipo Text) son de VS Code, no del servidor.
 	const classPosition = document.positionAt(source.indexOf('class="counter"') + 'class="'.length)
 	const classes = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', uri, classPosition, undefined, 20)
 	const labelOf = (item) => (typeof item.label === 'string' ? item.label : item.label.label)
-	const globalClass = classes.items.find((item) => labelOf(item) === 'btn-primary')
-	assert.ok(globalClass && classes.items.some((item) => labelOf(item) === 'counter'), `Completado de clases: ${classes.items.map(labelOf).join(', ')}`)
-	assert.equal(globalClass.detail, 'main.css (global)')
-	assert.match(String(globalClass.documentation?.value ?? globalClass.documentation ?? ''), /\.btn-primary \{/, 'Documentación con la regla de la clase')
+	const classLabels = classes.items.filter((item) => item.kind !== vscode.CompletionItemKind.Text).map(labelOf)
+	assert.ok(!classLabels.includes('btn-primary') && !classLabels.includes('counter'), `Sin completado de clases: ${classLabels.join(', ')}`)
 
 	// A component tag: the child's props with their value and the cursor inside, never `prop={}`.
 	writeFileSync(path.join(process.env.MEEKO_HOST_CONSUMER, 'Card.meeko'), '<script lang="ts">\nconst props = defineProps<{ item: { id: number }; title: string; disabled?: boolean }>();\nconst emit = defineEmits<{ save: [] }>();\n</script>\n<template><p>{props.title}{props.item.id}</p></template>\n')

@@ -9,57 +9,43 @@ exports.run = async function run() {
 	await vscode.window.showTextDocument(document)
 	assert.equal(document.languageId, 'css')
 	const extension = vscode.extensions.getExtension('meekojs.meeko-language')
-	const deadline = Date.now() + 20_000
 	const position = document.positionAt(document.getText().indexOf('var(') + 6)
 	const name = '--meeko-host-inverted'
-	const complete = () => vscode.commands.executeCommand('vscode.executeCompletionItemProvider', uri, position)
-	let completions
-	while (Date.now() < deadline) {
-		completions = await complete()
-		if (extension?.isActive && completions?.items.some((item) => item.label === name)) break
-		await new Promise((resolve) => setTimeout(resolve, 100))
+	// Las sugerencias de palabras del documento (tipo Text) son de VS Code, no de Meeko.
+	const labels = async (target, at) => ((await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', target, at))?.items ?? []).filter((item) => item.kind !== vscode.CompletionItemKind.Text).map((item) => (typeof item.label === 'string' ? item.label : item.label.label))
+	const variableHover = async (target, at) => (await vscode.commands.executeCommand('vscode.executeHoverProvider', target, at)).some((hover) => hover.contents.some((content) => content.value?.includes('CSS variable')))
+	const deadline = Date.now() + 20_000
+	let ready = false
+	while (!ready && Date.now() < deadline) {
+		ready = Boolean(extension?.isActive) && (await variableHover(uri, position))
+		if (!ready) await new Promise((resolve) => setTimeout(resolve, 100))
 	}
 	assert.ok(extension?.isActive, 'workspaceContains activates Meeko with CSS alone')
-	assert.ok(
-		completions?.items.some((item) => item.label === name),
-		'CSS gets variables from imported @theme',
-	)
-	const hovers = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, position)
-	assert.ok(hovers.some((hover) => hover.contents.some((content) => content.value?.includes('CSS variable'))))
+	assert.ok(ready, 'CSS gets the hover of variables from imported @theme')
+	assert.ok(!(await labels(uri, position)).includes(name), 'no CSS variable completion, even with the old setting on')
 	const definitions = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, position)
 	assert.ok(definitions.some((location) => (location.uri ?? location.targetUri).fsPath.endsWith('tokens.css')))
 	const config = vscode.workspace.getConfiguration('meeko', uri)
-	await config.update('cssVariables.completion', false, vscode.ConfigurationTarget.Workspace)
-	// La notificación de configuración se entrega de forma asíncrona al servidor.
-	let disabled = false
-	for (let attempt = 0; attempt < 40; attempt++) {
-		if (!(await complete())?.items.some((item) => item.label === name)) {
-			disabled = true
-			break
-		}
-		await new Promise((resolve) => setTimeout(resolve, 50))
+	const componentUri = vscode.Uri.file(require('node:path').join(root, 'app/components/Example.meeko'))
+	const component = await vscode.workspace.openTextDocument(componentUri)
+	const styleVariable = component.positionAt(component.getText().indexOf('var(', component.getText().indexOf('<style>')) + 6)
+	let componentReady = false
+	for (let attempt = 0; attempt < 200 && !componentReady; attempt++) {
+		componentReady = await variableHover(componentUri, styleVariable)
+		if (!componentReady) await new Promise((resolve) => setTimeout(resolve, 100))
 	}
-	assert.ok(disabled, 'completion can be disabled without restarting')
-	const remaining = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', uri, position)
-	assert.ok(
-		remaining.some((location) => (location.uri ?? location.targetUri).fsPath.endsWith('tokens.css')),
-		'definition remains enabled',
-	)
+	assert.ok(componentReady, 'the component server answers in <style>')
+	const inStyle = await labels(componentUri, styleVariable)
+	assert.ok(!inStyle.includes(name), 'no CSS variable completion in <style>')
+	const property = await labels(componentUri, component.positionAt(component.getText().indexOf('color:', component.getText().indexOf('<style>')) + 2))
+	assert.ok(!property.includes('color'), 'no CSS property completion in <style>')
+	const classes = await labels(componentUri, component.positionAt(component.getText().indexOf('class="') + 'class="'.length))
+	assert.ok(!classes.includes('example'), 'no CSS class completion in class attributes, even with the old setting on')
 	const tokensUri = vscode.Uri.file(require('node:path').join(root, 'app/styles/tokens.css'))
 	const tokens = await vscode.workspace.openTextDocument(tokensUri)
 	const edit = new vscode.WorkspaceEdit()
 	edit.insert(tokensUri, tokens.positionAt(tokens.getText().length), '\n:root { --meeko-host-unsaved: gold; }\n')
 	assert.ok(await vscode.workspace.applyEdit(edit))
-	await config.update('cssVariables.completion', true, vscode.ConfigurationTarget.Workspace)
-	let unsaved = false
-	for (let attempt = 0; attempt < 40; attempt++) {
-		if ((await complete())?.items.some((item) => item.label === '--meeko-host-unsaved')) {
-			unsaved = true
-			break
-		}
-		await new Promise((resolve) => setTimeout(resolve, 50))
-	}
-	assert.ok(unsaved, 'unsaved imported CSS updates completions in another file')
 	const references = await vscode.commands.executeCommand('vscode.executeReferenceProvider', uri, position)
 	assert.ok(
 		references.some((location) => location.uri.fsPath.endsWith('Example.meeko')),
@@ -69,17 +55,14 @@ exports.run = async function run() {
 		references.some((location) => location.uri.fsPath.endsWith('tokens.css')),
 		'references include the declaration',
 	)
-	await config.update('cssVariables.completion', false, vscode.ConfigurationTarget.Workspace)
 	const renamed = '--meeko-host-renamed'
 	const workspaceEdit = await vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', uri, position, renamed)
-	assert.ok(workspaceEdit, 'rename stays available with completion disabled')
+	assert.ok(workspaceEdit, 'rename stays available')
 	assert.equal(workspaceEdit.entries().length, 3)
 	assert.ok(await vscode.workspace.applyEdit(workspaceEdit), 'VS Code applies the versioned edits across CSS and Meeko')
 	assert.ok(document.getText().includes(`var(${renamed})`))
 	assert.ok(tokens.getText().includes(`${renamed}: #123456`))
 	assert.ok(tokens.getText().includes('--meeko-host-unsaved: gold'), 'rename keeps unrelated unsaved changes')
-	const componentUri = vscode.Uri.file(require('node:path').join(root, 'app/components/Example.meeko'))
-	const component = await vscode.workspace.openTextDocument(componentUri)
 	assert.equal((component.getText().match(/--meeko-host-renamed/g) ?? []).length, 2)
 	assert.ok(!component.getText().includes(name))
 	const renamedPosition = document.positionAt(document.getText().indexOf(renamed) + 4)
@@ -106,5 +89,5 @@ exports.run = async function run() {
 		remainingReferences.some((location) => location.uri.fsPath.endsWith('Example.meeko')),
 		'reference lookup stays enabled',
 	)
-	console.log('PASS: CSS-only activation, completion, hover, definition, references, cross-file rename, collisions, independent settings and unsaved imports in real VS Code')
+	console.log('PASS: CSS-only activation, no CSS completion, hover, definition, references, cross-file rename, collisions, independent settings and unsaved imports in real VS Code')
 }
