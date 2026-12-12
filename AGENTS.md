@@ -33,7 +33,7 @@ Añade una prueba por comportamiento nuevo y una regresión por cada error. Ejec
 
 ## Commits y trabajo local
 
-Conventional Commits con descripción en español e imperativo: `fix(live): corrige la reconexión del puente`. Un commit por tarea, sólo con sus archivos. Trabaja en local: no hagas `git push`, no abras PR ni lances CI hasta que se pida. Para publicar, etiqueta `vscode-v<versión>` (véase `docs/releasing.md`).
+Conventional Commits con descripción en español e imperativo: `fix(live): corrige la reconexión del puente`. Un commit por tarea, sólo con sus archivos. Cada tarea termina en una PR lista para fusionar, sin conflictos con `main` y con los checks en verde: sube la rama y abre la PR sin pedir permiso. No fusiones ni crees etiquetas de publicación sin autorización de Diego. Para publicar, etiqueta `vscode-v<versión>` (véase `docs/releasing.md`).
 
 ## Ideas para Meeko
 
