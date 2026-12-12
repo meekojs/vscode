@@ -39,6 +39,7 @@ exports.run = async function run() {
 		const extension = vscode.extensions.getExtension('meekojs.meeko-language')
 		assert.ok(extension)
 		const api = await extension.activate()
+		await api.ready
 		for (let attempt = 0; attempt < 40 && api.serverFor(uri)?.source !== 'bundled'; attempt++) await new Promise((resolve) => setTimeout(resolve, 100))
 		assert.equal(api.serverFor(uri)?.source, 'bundled')
 		const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', uri)

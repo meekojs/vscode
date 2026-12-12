@@ -13,6 +13,7 @@ exports.run = async function run() {
 	const extension = vscode.extensions.getExtension('meekojs.meeko-language')
 	assert.ok(extension, 'The Meeko extension must be available in the test host')
 	const api = await extension.activate()
+	await api.ready
 	const selected = api.serverFor(uri)
 	assert.equal(selected?.source, 'bundled', JSON.stringify(selected))
 	const bundledPath = path.join(extension.extensionPath, 'dist', 'server.js')

@@ -7,6 +7,8 @@ import type { ServerState, ServerStatus } from './language-server/server-status'
 
 /** API que devuelve la activación; las pruebas de host la usan para observar la extensión. */
 export interface MeekoExtensionApi {
+	/** Se resuelve cuando termina el primer arranque de los servidores, bien o mal; la activación no lo espera. */
+	readonly ready: Promise<void>
 	readonly server: ResolvedLanguageServer | undefined
 	/** Servidor elegido para un archivo en un workspace multirraíz. */
 	serverFor(uri: vscode.Uri): ResolvedLanguageServer | undefined
