@@ -121,6 +121,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'features/scaffold/files',
 		'language-server/class-providers',
 		'language-server/client-plan',
+		'language-server/compile-cache',
 		'language-server/css-completion',
 		'language-server/diagnostic-owners',
 		'language-server/server-resolution',

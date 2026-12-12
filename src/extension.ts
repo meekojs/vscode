@@ -18,8 +18,12 @@ import { meekoLanguageId, meekoSettings } from './shared/meeko'
 let zones: ExecutionZoneDecorations | undefined
 let servers: LanguageServers | undefined
 
-/** Registra las funciones de la extensión y arranca los servidores de lenguaje, donde vive la lógica del lenguaje. */
-export async function activate(context: vscode.ExtensionContext): Promise<MeekoExtensionApi> {
+/**
+ * Registra las funciones de la extensión y arranca los servidores de lenguaje, donde vive la lógica
+ * del lenguaje. No espera a que arranquen: VS Code retiene los comandos hasta que la activación
+ * termina, y un servidor lento o colgado los bloquearía.
+ */
+export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 	setupHotReload(context)
 
 	// Antes de mostrar ningún texto: los módulos puros traducen mediante `t`, que no importa `vscode`.
@@ -62,7 +66,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		const client = servers?.clientFor(vscode.Uri.parse(uri))
 		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
 	})
-	const api: MeekoExtensionApi = {
+	return {
+		ready: refresh(),
 		get server() {
 			return servers?.first
 		},
@@ -74,9 +79,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
 		live: registerLiveValues(context, output),
 	}
-	// `LanguageServers` informa de un arranque fallido, que nunca rechaza la activación.
-	await refresh()
-	return api
 }
 
 /** Detiene el servidor de lenguaje al desactivar la extensión. */

@@ -14,6 +14,7 @@ import { meekoLanguageId, meekoSettings } from '../shared/meeko'
 import { errorMessage } from '../shared/values'
 import { clientMiddleware } from './client-middleware'
 import { freeSlot, globalKey, planClients, reconcileClients } from './client-plan'
+import { compileCacheFolder, removeStaleCompileCaches } from './compile-cache'
 import { DiagnosticOwners } from './diagnostic-owners'
 import { looseComponent, looseSchemes, ownerOf } from './document-owner'
 import { DetachedLanguageClient, MeekoLanguageClient } from './language-client'
@@ -92,6 +93,7 @@ function down(entry: ClientEntry): boolean {
 export class LanguageServers {
 	private readonly entries = new Map<string, ClientEntry>()
 	private readonly diagnosticOwners = new DiagnosticOwners()
+	private readonly compileCache: string
 	private readonly idleGlobal = new Debouncer(idleGlobalDelay)
 	private pending: Promise<void> = Promise.resolve()
 	private disposed = false
@@ -101,7 +103,12 @@ export class LanguageServers {
 		private readonly output: vscode.LogOutputChannel,
 		/** `settled` es `false` mientras arrancan los servidores: hay estado que mostrar, pero aún ningún servidor al que preguntar. */
 		private readonly changed: (settled: boolean) => void,
-	) {}
+	) {
+		const storage = context.globalStorageUri.fsPath
+		const { version } = context.extension.packageJSON as { version: string }
+		this.compileCache = compileCacheFolder(storage, version)
+		void removeStaleCompileCaches(storage, version)
+	}
 
 	/** Servidor de la primera carpeta que tiene uno en marcha. */
 	get first(): ResolvedLanguageServer | undefined {
@@ -321,7 +328,7 @@ export class LanguageServers {
 		const { folder } = target
 		const { resolution } = entry
 		const serverOptions: ServerOptions = {
-			run: { module: resolution.module, transport: TransportKind.ipc },
+			run: { module: resolution.module, transport: TransportKind.ipc, options: { env: { NODE_COMPILE_CACHE: this.compileCache } } },
 			debug: { module: resolution.module, transport: TransportKind.ipc, options: { execArgv: ['--nolazy', `--inspect=${debugPort + entry.slot}`] } },
 		}
 		let fallback: ErrorHandler | undefined

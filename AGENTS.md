@@ -4,13 +4,15 @@ Extensión de VS Code de Meeko (`meeko-language`, publisher `meekojs`). Se publi
 
 ## Estructura
 
-El mapa completo, y las reglas de dependencias están en `docs/development.md`: léelo antes de mover módulos.
+El mapa completo, las reglas de dependencias y las decisiones de rendimiento están en `docs/development.md`: léelo antes de mover módulos o tocar la activación.
 
 - `src/`: `extension.ts` (activación), `language-server/` (clientes del servidor), `features/<función>/`, `shared/` (sin `vscode`) y `dev/`.
 - `scripts/`: `build.ts`, `package-vsix.ts` e `install-local.ts`, que Node ejecuta directamente; `lib/` con lo común y el PowerShell de publicación.
 - `tests/`: `unit/` refleja `src/` y `scripts/`; `host/` se ejecuta en un VS Code real; `support/` tiene los auxiliares. Antes de escribir uno, mira ahí.
 - `syntaxes/`, `snippets/`, `l10n/`, `package.nls*.json`, `icons/`: contribuciones estáticas.
 - Del núcleo sólo se usa el paquete instalado `@meekojs/meeko`: la subruta `@meekojs/meeko/vscode` (regiones, leyenda semántica, proveedores de clases, puente del editor) y `@meekojs/meeko/compiler` en pruebas. El servidor incluido (`dist/server.js`) se empaqueta desde `dist/language-server/main.js` de ese paquete. No importes código fuente del núcleo ni rutas internas de `dist/`.
+
+`activate` no espera a los servidores: no añadas ahí ningún `await`.
 
 ## Comandos
 

@@ -1,5 +1,10 @@
 # Cambios de Meeko Language
 
+## [Sin publicar]
+
+- La extensión se activa sin esperar al servidor de lenguaje: los comandos, los fragmentos y el resto de funciones propias responden antes, también si un servidor tarda o no arranca.
+- El servidor de lenguaje arranca más rápido a partir de la segunda vez, porque guarda su código ya compilado en la carpeta de datos de la extensión.
+
 ## [2.0.0] - 2026-12-12
 
 - La extensión ya no ofrece completado CSS: ni clases en `class`, ni variables CSS en `.meeko` y `.css`, ni propiedades y valores dentro de `<style>`. Se quitan los ajustes `meeko.classes.completion` y `meeko.cssVariables.completion`. El hover, la definición, las referencias y el renombrado de clases y variables no cambian, y las sugerencias de Tailwind CSS IntelliSense siguen disponibles.
