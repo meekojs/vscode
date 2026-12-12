@@ -10,7 +10,7 @@ export default defineEslint(
 			'perfectionist/sort-named-imports': 'error',
 			'@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports', fixStyle: 'separate-type-imports' }],
 		},
-		ignores: ['**/artifacts/**', '**/.vscode-test/**', '**/.vsix-temp/**', '**/.code-cli/**'],
+		ignores: ['**/artifacts/**', '**/.vscode-test/**'],
 	},
 	{
 		// Stale eslint-disable comments fail, so every exception stays justified.

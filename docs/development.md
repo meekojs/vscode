@@ -1,0 +1,109 @@
+# Desarrollo de la extensión
+
+Este repositorio contiene sólo la extensión. El servidor de lenguaje, el compilador y el puente con `meeko dev` vienen del paquete `@meekojs/meeko`: la extensión usa su subruta `@meekojs/meeko/vscode` y empaqueta su `dist/language-server/main.js` como servidor incluido.
+
+Requiere Node.js 24 y pnpm 12.14.0. Node ejecuta los scripts de TypeScript directamente, sin compilarlos.
+
+## Estructura
+
+```text
+src/
+  extension.ts        Activación: registra las funciones y arranca los servidores
+  api.ts              API que usan las pruebas de host
+  language-server/    Un cliente por carpeta: elección del servidor, arranque, middleware y estado
+  features/           Una carpeta por función
+    auto-close/         Cierre de etiquetas
+    execution-zones/    Zonas de servidor, compartidas y de navegador
+    live-values/        Valores en vivo de meeko dev
+    scaffold/           Comandos «Meeko: nuevo…»
+    snippets/           Fragmentos según el bloque
+  shared/             Utilidades sin vscode: traducción, esperas, conversión de valores
+  dev/                Recarga de la ventana de desarrollo
+scripts/              build, package-vsix, install-local y PowerShell de publicación
+  lib/                Procesos, destinos, VSIX y búsqueda de VS Code
+tests/
+  unit/               node:test; refleja src/ y scripts/, y contributions/ cubre los JSON
+  host/               Suites que se ejecutan dentro de un VS Code real
+  support/            Auxiliares compartidos por las pruebas
+```
+
+Reglas de dependencias:
+
+- `shared/` no importa nada de las demás carpetas ni de `vscode`.
+- Una función de `features/` no importa otra; lo común va a `shared/`.
+- La lógica que se puede probar sin editor vive en módulos que no importan `vscode` (`ranges.ts`, `model.ts`, `client-plan.ts`…). La lista está en `tests/unit/shared/l10n.test.ts`, que lo comprueba.
+
+## Trabajo diario
+
+| Orden                  | Qué hace                                                          |
+| ---------------------- | ----------------------------------------------------------------- |
+| `pnpm run verify`      | Tipos, lint, formato y pruebas unitarias, en paralelo             |
+| `pnpm run build:watch` | Recompila `dist/` al guardar; la ventana de desarrollo se recarga |
+| `pnpm run check`       | Tipos de `src/` y `tests/unit/`, y después de los scripts         |
+| `pnpm run test`        | Todas las pruebas unitarias                                       |
+| `pnpm run format`      | Da formato a todo                                                 |
+
+Una sola prueba:
+
+```bash
+node --import tsx --test tests/unit/shared/debouncer.test.ts
+```
+
+Para abrir la extensión sin empaquetarla:
+
+```bash
+code --new-window --extensionDevelopmentPath="$PWD" <carpeta-de-un-proyecto-meeko>
+```
+
+Para probar otro servidor, cambia la versión de `@meekojs/meeko` o enlázala con `pnpm link`. El canal de salida **Meeko** registra qué servidor se usa y sus fallos. `meeko check <archivo.meeko> --json` permite contrastar los diagnósticos desde una terminal.
+
+## TypeScript
+
+`tsconfig.json` cubre `src/`, las pruebas unitarias y la configuración; `scripts/tsconfig.json` lo extiende para los archivos que ejecuta Node, que sólo admiten sintaxis que se pueda borrar (`erasableSyntaxOnly`). Además de `strict`, están activados los índices sin comprobar, las propiedades opcionales exactas, `override` obligatorio, los retornos implícitos y las variables sin usar.
+
+En `src/` los imports relativos van sin extensión. En `scripts/` y `tests/host/` llevan `.ts`, porque los resuelve Node.
+
+## Empaquetar e instalar
+
+```bash
+pnpm run install:local
+```
+
+Comprueba los tipos, construye el VSIX de este equipo y lo instala, también si ya está instalada esa versión. Después ejecuta **Developer: Reload Window**. Opciones:
+
+- `--use-existing-vsix`: reinstala el último VSIX sin compilar; no incorpora cambios nuevos.
+- `--code <cli>`: otro CLI, por ejemplo `code-insiders`. Sin `code` en el `PATH`, como en una terminal de WSL fuera de VS Code, se usa el `code-server` más reciente de `~/.vscode-server`.
+- `--target <os-cpu>`: el VSIX de otra plataforma.
+- `--show-cli-deprecations`: muestra el aviso `DEP0169` del CLI de VS Code, que se oculta por una [incidencia abierta](https://github.com/microsoft/vscode/issues/319867) de VS Code.
+
+Para generar sólo el paquete:
+
+```bash
+pnpm run package:vsix --target darwin-arm64
+```
+
+Admite `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `darwin-x64` y `darwin-arm64`, desde cualquier sistema; sin `--target`, usa el del equipo. `--skip-build` reutiliza `dist/`. El VSIX queda en `artifacts/meeko-language-<versión>-<destino>.vsix`. El script instala las dependencias en una carpeta aislada y comprueba que el paquete lleve un único ejecutable nativo de TypeScript 7, el de su destino. No hay paquetes para Alpine ni para la web.
+
+## Pruebas de host
+
+Abren un VS Code real. En Linux sin escritorio, antepón `xvfb-run -a`.
+
+```bash
+pnpm run test:host css
+```
+
+| Suite       | Qué comprueba                                                                |
+| ----------- | ---------------------------------------------------------------------------- |
+| `css`       | Variables CSS y ausencia de completado CSS                                   |
+| `language`  | Funciones del lenguaje y valores en vivo; sólo mediante `test:host:isolated` |
+| `snippets`  | Fragmentos en cada bloque, junto a los del usuario                           |
+| `untrusted` | Modo restringido: nunca se ejecuta el servidor del proyecto                  |
+| `virtual`   | Documentos que no están en disco                                             |
+
+Las suites prueban el repositorio, así que necesitan un `pnpm run build` previo. `test:host:isolated` prueba el VSIX que generó `package:vsix`: lo extrae, instala `@meekojs/meeko` en un proyecto temporal y ejecuta `language` y `snippets`. Es lo que ejecuta la CI en Windows, Linux y macOS.
+
+`MEEKO_HOST_VSCODE=<ruta>` elige el VS Code. Sin ella se usa la instalación habitual de Windows o la versión estable que se descarga una vez en `.vscode-test/`; `test:host:isolated` busca antes `code` en el `PATH`.
+
+## Publicar
+
+Véase [releasing.md](releasing.md).

@@ -20,5 +20,5 @@ runs:
     - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ${{ runner.temp }}/meeko-npm-cache/_cacache
-        key: npm-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'package.json', 'package-vsix.mjs') }}
+        key: npm-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'package.json', 'scripts/package-vsix.ts') }}
         restore-keys: npm-v2-${{ runner.os }}-${{ runner.arch }}-

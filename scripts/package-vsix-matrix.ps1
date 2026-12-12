@@ -19,7 +19,7 @@ try {
   & pnpm run build
   if ($LASTEXITCODE -ne 0) { throw 'VS Code build failed.' }
   foreach ($target in @(& (Join-Path $PSScriptRoot 'vsix-targets.ps1'))) {
-    & pwsh -NoProfile -File (Join-Path $repositoryRoot 'package-vsix.ps1') -Target $target -SkipBuild
+    & node (Join-Path $PSScriptRoot 'package-vsix.ts') --target $target --skip-build
     if ($LASTEXITCODE -ne 0) { throw "VSIX packaging failed for $target." }
     $name = "meeko-language-$ExpectedVersion-$target.vsix"
     $source = Join-Path $repositoryRoot "artifacts/$name"

@@ -90,7 +90,7 @@ jobs:
           "ovsx=$($ovsx.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "any=$(($vsce -or $ovsx).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           if (!$vsce) { Write-Output '::notice title=Marketplace omitido::Faltan AZURE_CLIENT_ID y AZURE_TENANT_ID (o VSCE_PAT); no se publica en Visual Studio Marketplace.' }
-          elseif (!$entra) { Write-Output '::warning title=Marketplace con PAT::Se publica con VSCE_PAT. Los PAT globales de Azure DevOps se retiran el 1 de diciembre de 2026; configura AZURE_CLIENT_ID y AZURE_TENANT_ID (README.md, «Publicar»).' }
+          elseif (!$entra) { Write-Output '::warning title=Marketplace con PAT::Se publica con VSCE_PAT. Los PAT globales de Azure DevOps se retiran el 1 de diciembre de 2026; configura AZURE_CLIENT_ID y AZURE_TENANT_ID (docs/releasing.md).' }
           if (!$ovsx) { Write-Output '::notice title=Open VSX omitido::Falta el secreto OVSX_PAT; no se publica en Open VSX.' }
       - name: Iniciar sesión en Microsoft Entra ID
         if: steps.stores.outputs.entra == 'true'
