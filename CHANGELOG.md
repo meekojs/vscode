@@ -1,6 +1,6 @@
 # Cambios de Meeko Language
 
-## Sin publicar
+## [2.0.0] - 2026-12-12
 
 - La extensión ya no ofrece completado CSS: ni clases en `class`, ni variables CSS en `.meeko` y `.css`, ni propiedades y valores dentro de `<style>`. Se quitan los ajustes `meeko.classes.completion` y `meeko.cssVariables.completion`. El hover, la definición, las referencias y el renombrado de clases y variables no cambian, y las sugerencias de Tailwind CSS IntelliSense siguen disponibles.
 
