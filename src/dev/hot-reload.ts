@@ -1,6 +1,10 @@
 import * as vscode from 'vscode'
 
-import { createReloadScheduler, reloadPattern } from './reload-scheduler'
+import { Debouncer } from '../shared/debouncer'
+import { reloadPattern } from './reload-pattern'
+
+/** Agrupa los archivos que escribe un mismo build en una sola recarga. */
+const reloadDelay = 300
 
 /**
  * Recarga la ventana del Extension Development Host cuando cambian la gramática, los snippets,
@@ -12,10 +16,8 @@ export function setupHotReload(context: vscode.ExtensionContext): void {
 	if (context.extensionMode !== vscode.ExtensionMode.Development) return
 
 	const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(context.extensionUri, reloadPattern))
-	const scheduler = createReloadScheduler(() => {
-		void vscode.commands.executeCommand('workbench.action.reloadWindow')
-	})
-	const schedule = () => scheduler.schedule()
+	const reload = new Debouncer(reloadDelay)
+	const schedule = (): void => reload.schedule(() => void vscode.commands.executeCommand('workbench.action.reloadWindow'))
 
-	context.subscriptions.push(watcher, watcher.onDidChange(schedule), watcher.onDidCreate(schedule), watcher.onDidDelete(schedule), scheduler)
+	context.subscriptions.push(watcher, watcher.onDidChange(schedule), watcher.onDidCreate(schedule), watcher.onDidDelete(schedule), reload)
 }

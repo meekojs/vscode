@@ -1,15 +1,24 @@
 {
 	"compilerOptions": {
-		"target": "ES2022",
+		"target": "ES2024",
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
-		"lib": ["ES2022", "DOM"],
+		"lib": ["ES2024"],
 		"types": ["node", "vscode"],
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
 		"strict": true,
-		"noUncheckedIndexedAccess": true,
 		"exactOptionalPropertyTypes": true,
-		"skipLibCheck": true,
-		"noEmit": true
+		"noFallthroughCasesInSwitch": true,
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noUncheckedIndexedAccess": true,
+		"noUncheckedSideEffectImports": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true
 	},
-	"include": ["src/**/*.ts", "tests/**/*.ts"]
+	"include": ["src/**/*.ts", "tests/unit/**/*.ts", "*.config.ts"]
 }

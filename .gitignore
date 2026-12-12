@@ -2,7 +2,5 @@ node_modules/
 dist/
 artifacts/
 *.vsix
-.code-cli/
 .vscode-test/
-.vsix-temp/
 .claude/worktrees/

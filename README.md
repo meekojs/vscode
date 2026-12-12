@@ -84,7 +84,7 @@ Con `meeko dev` en marcha y la página abierta en el navegador, la extensión mu
 2. Abre tu proyecto Meeko y un archivo con extensión `.meeko`.
 3. Usa completado, hover, ir a definición, referencias, renombrado y **Format Document** desde el editor.
 
-Los comandos, los ajustes, los avisos y los indicadores de la extensión están en inglés y en español: VS Code usa el español cuando es su idioma de presentación (**Configure Display Language**) y el inglés en los demás. Los diagnósticos, los hovers y las zonas que publica el servidor de lenguaje, y las descripciones de los fragmentos, están sólo en español.
+Los comandos, los ajustes, los avisos y los indicadores de la extensión están en inglés y en español: VS Code usa el español cuando es su idioma de presentación (**Configure Display Language**) y el inglés en los demás. Los diagnósticos del compilador, la documentación de la API y las descripciones de los fragmentos están sólo en español.
 
 Consulta el panel **Problemas** para ver los diagnósticos de compilación y TypeScript. En un workspace de confianza, al abrir o guardar una página, un layout o su sidecar, el servidor comprueba los contratos de props del proyecto y señala los errores `MEEK_PAGE_PROPS`, `MEEK_LAYOUT_PROPS` y `MEEK_ERROR_PROPS` sobre el tipo de `defineProps` en el `.meeko`. Esta comprobación usa los archivos guardados y no se ejecuta por cada pulsación.
 
@@ -145,45 +145,6 @@ La extensión incluye TypeScript 6 (servicio de lenguaje) y el ejecutable nativo
 Se distribuyen paquetes para Windows, Linux y macOS, en arquitecturas x64 y ARM64. No se admite VS Code para web ni Alpine Linux.
 
 El icono del lenguaje `.meeko` aparece cuando el tema de iconos activo admite ese mecanismo y no define otro icono para `.meeko`; algunos temas pueden reemplazarlo.
-
-## Probar en desarrollo
-
-Este repositorio (`meekojs/vscode`) contiene sólo la extensión. El servidor de lenguaje, el compilador y el puente con `meeko dev` vienen del paquete `@meekojs/meeko` (devDependency): la extensión usa su subruta `@meekojs/meeko/vscode` y empaqueta su `dist/language-server/main.js` como servidor de reserva.
-
-```powershell
-pnpm install
-pnpm run check
-pnpm run test
-pnpm run build
-code --new-window --extensionDevelopmentPath="$(Get-Location)" <carpeta-de-un-proyecto-meeko>
-```
-
-`pnpm run build` genera el cliente (`dist/extension.js`) y el servidor incluido (`dist/server.js`, empaquetado desde el `@meekojs/meeko` instalado). Para probar un servidor distinto, cambia la versión de `@meekojs/meeko` o enlázala con `pnpm link`. Abre un `.meeko` y consulta el panel **Problemas** para errores `MEEK` o `TS`. El servidor analiza los cambios después de una pausa de 300 ms. La salida **Meeko** registra qué servidor se usa y sus fallos internos. `meeko check <archivo.meeko> --json` permite contrastar los diagnósticos desde una terminal.
-
-## Desarrollo: paquetes por plataforma
-
-Para compilar, empaquetar e instalar la extensión en el VS Code local, desde la raíz del repositorio:
-
-```powershell
-pnpm run install:local
-```
-
-El script (`install-local.mjs`) detecta la plataforma y versión, comprueba tipos, construye el VSIX y lo instala con `code --install-extension --force`, también si ya está instalada esa versión. Si `code` no está en el `PATH`, como en una terminal de WSL fuera de VS Code, usa el `code-server` más reciente de `~/.vscode-server`, que instala en el servidor remoto. Después ejecuta **Developer: Reload Window** en VS Code.
-
-Para reinstalar el último VSIX sin compilar: `pnpm run install:local -- --use-existing-vsix`. Esta opción reutiliza el artefacto existente; no incorpora nuevos cambios de fuente. Si el CLI tiene otro nombre o ruta, usa `--code`, por ejemplo `node install-local.mjs --code code-insiders`; `--target` instala el VSIX de otra plataforma.
-
-El empaquetado usa VSCE `4.1.0`. El instalador suprime exclusivamente el aviso `DEP0169` durante la ejecución del CLI de VS Code. Es una solución temporal al uso de `url.parse()` dentro de VS Code ([incidencia abierta](https://github.com/microsoft/vscode/issues/319867)), no un cambio en esa API. Para ver también ese aviso durante una investigación, ejecuta el script con `--show-cli-deprecations`.
-
-```sh
-pnpm run package:vsix
-node package-vsix.mjs --target linux-x64
-node package-vsix.mjs --target darwin-arm64
-pnpm run test:host:isolated
-```
-
-`package:vsix` genera un VSIX para el sistema y arquitectura del equipo. `--target` también admite `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `darwin-x64` y `darwin-arm64`, de modo que se pueden preparar paquetes para otros equipos desde cualquier sistema. Cada archivo se guarda en `artifacts/meeko-language-<versión>-<target>.vsix`; el script local no publica ni instala nada. La publicación en Marketplace y Open VSX sólo ocurre al subir una etiqueta `vscode-v<versión>`, como explica [docs/releasing.md](https://github.com/meekojs/meeko/blob/main/docs/releasing.md). El script sólo requiere Node; `package-vsix.ps1` e `install-local.ps1` se mantienen como envoltorios con los parámetros anteriores. Resuelve las versiones `catalog:` de pnpm, aísla la instalación de TypeScript 6/7 y verifica que el VSIX contenga exactamente el ejecutable nativo de TypeScript 7 para su destino. [VS Code distribuye extensiones con binarios nativos por plataforma](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#platform-specific-extensions).
-
-`test:host:isolated` prueba el VSIX de la **plataforma anfitriona** en un VS Code real: extrae el paquete, instala Meeko en un proyecto consumidor temporal y comprueba que se usa el servidor de lenguaje del proyecto, diagnósticos con rango completo, contratos, navegación, hover, referencias, renombrado, completado, ayuda de firma, símbolos, plegado, tokens semánticos y formato al guardar. En Windows busca la instalación habitual de VS Code; en macOS y Linux intenta encontrar `code` en `PATH`. Si no lo encuentra, `@vscode/test-electron` descarga la versión estable en una carpeta temporal. Puedes indicar otra instalación con `node tests/prepare-host.mjs --vscode-executable <ruta>` (o la variable `MEEKO_HOST_VSCODE`). La matriz de CI ejecuta esta prueba en Windows, Linux y macOS (con `xvfb-run` en Linux). No se generan VSIX para Alpine ni para web, que necesitarían soporte adicional del ejecutable TypeScript 7 y del host de extensión.
 
 ## Alcance actual
 
@@ -257,6 +218,6 @@ Hasta que lo declare, el hover de Meeko incluye también las clases generadas: e
 
 La extensión pide al servidor los proveedores del proyecto de cada componente (`meeko/classProviders`) y le comunica cuáles de sus extensiones están activas. En otros clientes LSP, envía `meeko.classes` mediante `workspace/configuration` (o `initializationOptions.classes`) con `activeExtensions`, los ids de las extensiones activas entre las que nombran los proveedores; la petición `meeko/classProviders`, con `{ textDocument: { uri } }`, devuelve `{ providers: [{ name, vscode, languages }] }`. Un cliente que sólo envía `tailwindActive: true`, como los anteriores a 1.12, cuenta como si `bradlc.vscode-tailwindcss` estuviera activa; si el proyecto no declara ningún proveedor, el servidor respeta esa señal y deja igualmente las clases generadas.
 
-## Publicar
+## Desarrollo
 
-Sube una etiqueta `vscode-v<versión>` (la versión de `package.json`, `major.minor.patch`). El workflow `publish-vscode.yml` prueba la extensión en Windows, Linux y macOS, empaqueta los seis VSIX y los publica en Visual Studio Marketplace (Microsoft Entra ID con `AZURE_CLIENT_ID` y `AZURE_TENANT_ID` en el environment `vscode-marketplace`, o `VSCE_PAT`) y en Open VSX (`OVSX_PAT`); cada tienda se omite si falta su credencial. El workflow manual `marketplace-identity.yml` muestra el ID de perfil que hay que añadir como miembro del publisher `meekojs`. El alta de cada tienda y sus secretos están en [RELEASING.md](RELEASING.md).
+Cómo compilar, probar e instalar la extensión desde el código está en [docs/development.md](docs/development.md), y cómo se publica, en [docs/releasing.md](docs/releasing.md).

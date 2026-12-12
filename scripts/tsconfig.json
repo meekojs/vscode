@@ -1,0 +1,11 @@
+{
+	// Estos archivos los ejecuta Node 24 directamente: sólo admiten sintaxis que se pueda borrar.
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"types": ["node"],
+		"erasableSyntaxOnly": true
+	},
+	"include": ["**/*.ts", "../tests/host/**/*.ts"]
+}

@@ -2,8 +2,7 @@ src/**
 tests/**
 scripts/**
 artifacts/**
-build.mjs
-package-vsix.ps1
+docs/**
 tsconfig.json
 README.md
 dist/*.map

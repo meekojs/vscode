@@ -1,86 +1,24 @@
-import type { LanguageClient } from 'vscode-languageclient/node'
-
 import * as vscode from 'vscode'
 
-import type { MeekoLiveApi } from './live/controller'
-import type { ResolvedLanguageServer } from './server-resolution'
-import type { ServerState, ServerStatus } from './status'
-import type { ExecutionZoneItem } from './zones'
+import type { MeekoExtensionApi } from './api'
+import type { ExecutionZoneItem } from './features/execution-zones/ranges'
 
-import { registerAutoClosingTags } from './auto-close'
-import { registerScaffoldCommands } from './commands'
 import { setupHotReload } from './dev/hot-reload'
-import { setTranslator, t } from './l10n'
-import { LanguageServers } from './language-servers'
-import { registerLiveValues } from './live/controller'
-import { registerSnippetCompletion } from './snippets'
-import { restartCommand, serverStatus, showOutputCommand } from './status'
-import { ExecutionZoneDecorations, executionZonesRequest } from './zones'
-
-/** API que devuelve la activación; las pruebas la usan para saber qué servidor se eligió. */
-export interface MeekoExtensionApi {
-	readonly server: ResolvedLanguageServer | undefined
-	/** Servidor elegido para un archivo en un workspace multirraíz. */
-	serverFor(uri: vscode.Uri): ResolvedLanguageServer | undefined
-	/** Estado del servidor que atiende un archivo, también si no arrancó. */
-	serverState(uri: vscode.Uri): ServerState | undefined
-	/** Lo que muestra el indicador de estado del lenguaje para el editor activo. */
-	readonly status: ServerStatus | undefined
-	/** Zonas de ejecución decoradas en un documento, o `undefined` si aún no se pidieron. */
-	executionZones(uri: vscode.Uri): readonly ExecutionZoneItem[] | undefined
-	/** Valores en vivo de `meeko dev`. */
-	readonly live: MeekoLiveApi
-}
+import { registerAutoClosingTags } from './features/auto-close/auto-close'
+import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
+import { registerLiveValues } from './features/live-values/controller'
+import { registerScaffoldCommands } from './features/scaffold/commands'
+import { registerSnippetCompletion } from './features/snippets/completion'
+import { LanguageServers } from './language-server/language-servers'
+import { restartCommand, showOutputCommand } from './language-server/server-status'
+import { registerServerStatus } from './language-server/status-item'
+import { setTranslator } from './shared/l10n'
+import { meekoLanguageId, meekoSettings } from './shared/meeko'
 
 let zones: ExecutionZoneDecorations | undefined
 let servers: LanguageServers | undefined
 
-/** Comando de VS Code detrás de las lentes de referencias del servidor. */
-const showReferences = 'editor.action.showReferences'
-
-/**
- * El servidor envía `editor.action.showReferences` con argumentos LSP; el comando de VS Code
- * necesita una `Uri`, una `Position` y `Location`s.
- */
-function referenceLens(lens: vscode.CodeLens, current: LanguageClient): vscode.CodeLens {
-	const command = lens.command
-	if (command?.command !== showReferences || !Array.isArray(command.arguments) || typeof command.arguments[0] !== 'string') return lens
-	const [uri, position, locations] = command.arguments as [string, { line: number; character: number }, Parameters<LanguageClient['protocol2CodeConverter']['asLocation']>[0][]]
-	const converter = current.protocol2CodeConverter
-	lens.command = {
-		...command,
-		arguments: [converter.asUri(uri), converter.asPosition(position), (locations ?? []).map((location) => converter.asLocation(location))],
-	}
-	return lens
-}
-
-/** Indicador del lenguaje con el servidor que atiende el editor activo. */
-function registerServerStatus(state: (uri: vscode.Uri) => ServerState | undefined): { readonly current: () => ServerStatus | undefined; readonly update: () => void } & vscode.Disposable {
-	const item = vscode.languages.createLanguageStatusItem('meeko.languageServer', { language: 'meeko' })
-	item.name = t('Meeko Language Server')
-	let shown: ServerStatus | undefined
-	const update = (): void => {
-		const document = vscode.window.activeTextEditor?.document
-		shown = serverStatus(document?.languageId === 'meeko' ? state(document.uri) : undefined)
-		item.text = shown.text
-		item.detail = shown.detail
-		item.severity = shown.severity === 'error' ? vscode.LanguageStatusSeverity.Error : vscode.LanguageStatusSeverity.Information
-		item.busy = shown.busy
-		item.command = shown.command
-	}
-	update()
-	const listener = vscode.window.onDidChangeActiveTextEditor(update)
-	return {
-		current: () => shown,
-		update,
-		dispose: () => {
-			listener.dispose()
-			item.dispose()
-		},
-	}
-}
-
-/** Arranca el cliente del servidor de lenguaje Meeko; la lógica del lenguaje vive en el servidor. */
+/** Registra las funciones de la extensión y arranca los servidores de lenguaje, donde vive la lógica del lenguaje. */
 export async function activate(context: vscode.ExtensionContext): Promise<MeekoExtensionApi> {
 	setupHotReload(context)
 
@@ -88,15 +26,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 	setTranslator(vscode.l10n.t)
 	const output = vscode.window.createOutputChannel('Meeko', { log: true })
 	context.subscriptions.push(output)
-	const current = new LanguageServers(
-		context,
-		output,
-		(lenses, client) => lenses.map((lens) => referenceLens(lens, client)),
-		(settled) => {
-			if (settled) zones?.refreshVisible()
-			status.update()
-		},
-	)
+	const current = new LanguageServers(context, output, (settled) => {
+		if (settled) zones?.refreshVisible()
+		status.update()
+	})
 	servers = current
 	const status = registerServerStatus((uri) => current.stateFor(uri))
 	const refresh = (force = false): Promise<void> => current.refresh(force).catch((error: unknown) => output.error(`No se pudo reiniciar Meeko: ${String(error)}`))
@@ -113,9 +46,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		vscode.workspace.onDidOpenTextDocument((document) => current.documentOpened(document)),
 		vscode.workspace.onDidCloseTextDocument((document) => current.documentClosed(document)),
 		// Un único formateador para todos los `.meeko`: cada cliente registraría el suyo para los documentos de otro.
-		vscode.languages.registerDocumentFormattingEditProvider({ language: 'meeko' }, { provideDocumentFormattingEdits: (document, options, token) => current.formattingEdits(document, options, token) }),
+		vscode.languages.registerDocumentFormattingEditProvider({ language: meekoLanguageId }, { provideDocumentFormattingEdits: (document, options, token) => current.formattingEdits(document, options, token) }),
 		vscode.workspace.onDidChangeConfiguration((event) => {
-			if (event.affectsConfiguration('meeko.languageServer')) void refresh()
+			if (event.affectsConfiguration(`${meekoSettings}.languageServer`)) void refresh()
 		}),
 		{
 			dispose: () => {
@@ -124,6 +57,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 			},
 		},
 	)
+	// Un servidor de workspace antiguo no tiene zonas; responde a la petición con un error, que se muestra como sin zonas.
+	zones = new ExecutionZoneDecorations(context.extensionUri, (uri) => {
+		const client = servers?.clientFor(vscode.Uri.parse(uri))
+		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
+	})
 	const api: MeekoExtensionApi = {
 		get server() {
 			return servers?.first
@@ -136,11 +74,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<MeekoE
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
 		live: registerLiveValues(context, output),
 	}
-	// Un servidor de workspace antiguo no tiene zonas; responde a la petición con un error, que se muestra como sin zonas.
-	zones = new ExecutionZoneDecorations(context.extensionUri, (uri) => {
-		const client = servers?.clientFor(vscode.Uri.parse(uri))
-		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
-	})
 	// `LanguageServers` informa de un arranque fallido, que nunca rechaza la activación.
 	await refresh()
 	return api
