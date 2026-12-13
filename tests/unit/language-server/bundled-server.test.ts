@@ -57,10 +57,13 @@ test('the bundled server checks a project with modules without reading a manifes
 	const text = '<script lang="ts">const count: number = "bad";</script><template><p>{count}</p></template>'
 	try {
 		await mkdir(join(workspace, 'app'), { recursive: true })
-		await mkdir(join(workspace, 'layer', 'app', 'pages'), { recursive: true })
+		await mkdir(join(workspace, 'modules'))
 		await writeFile(join(workspace, 'package.json'), '{"private":true,"type":"module"}')
 		await writeFile(join(workspace, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', types: [], skipLibCheck: true } }))
-		await writeFile(join(workspace, 'meeko.config.mjs'), 'export default { modules: ["./layer"] };')
+		await writeFile(join(workspace, 'meeko.config.mjs'), 'export default { modules: ["./modules/example.mjs"] };')
+		// `compatibility` makes the server look up its own version, which must not come from a manifest.
+		const framework = JSON.stringify(import.meta.resolve('@meekojs/meeko/framework'))
+		await writeFile(join(workspace, 'modules', 'example.mjs'), `import { defineMeekoModule } from ${framework};\nexport default defineMeekoModule({ meta: { name: "example", compatibility: { meeko: ">=2" } }, setup() {} });`)
 		const file = join(workspace, 'app', 'App.meeko')
 		await writeFile(file, text)
 		const uri = pathToFileURL(file).href

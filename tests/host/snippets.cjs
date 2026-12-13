@@ -108,8 +108,14 @@ exports.run = async function run() {
 	const editor = await vscode.window.showTextDocument(document)
 	const at = (marker) => document.positionAt(markers.get(marker))
 
-	// The language at a position comes from the tokens, which an open editor computes in the background.
-	for (let attempt = 0; attempt < 80 && !(await offeredAt(uri, at('script'))).includes(declaredForTypescript[0]); attempt++) await sleep(250)
+	// The language at a position comes from the tokens, which an open editor computes in the background,
+	// and VS Code reads the user's snippets on its own: wait for both before comparing.
+	const ready = async () => {
+		const root = await offeredAt(uri, at('root'))
+		const script = await offeredAt(uri, at('script'))
+		return userPrefixes.every((prefix) => root.includes(prefix)) && declaredForTypescript.every((prefix) => script.includes(prefix))
+	}
+	for (let attempt = 0; attempt < 80 && !(await ready()); attempt++) await sleep(250)
 	const offered = {}
 	for (const marker of markers.keys()) offered[marker] = await offeredAt(uri, at(marker))
 	const wanted = Object.fromEntries([...markers.keys()].map((marker) => [marker, sorted(expected[marker])]))
