@@ -1,6 +1,6 @@
 # Cambios de Meeko Language
 
-## [Sin publicar]
+## [2.1.0] - 2026-12-13
 
 - El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.0, con sus diagnósticos y su formato. Lo usan los `.meeko` sueltos y los proyectos sin Meeko instalado; un proyecto con Meeko 1.x sigue usando el suyo.
 - `<MeekoPopover>`, `<MeekoSelect>` y `<MeekoThemeToggle>`, retiradas en Meeko 2.0, se colorean como un componente cualquiera. En su lugar, usa `<UIPopover>`, `<UICombobox>` y `<UIThemeToggle>` de `@meekojs/ui`.
