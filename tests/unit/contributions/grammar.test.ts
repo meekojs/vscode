@@ -1,5 +1,6 @@
 import type { IRawGrammar } from 'vscode-textmate'
 
+import { builtinComponents } from '@meekojs/meeko/eslint'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -292,19 +293,6 @@ test('if:when on a <snippet> is control flow with a TypeScript value', async () 
 	assert.equal(tokens.filter((token) => token.text === 'snippet' && token.scopes.includes('entity.name.function.builtin.meeko')).length, 2, '<snippet> and </snippet> are built-ins')
 })
 
-test('<MeekoThemeToggle> is a built-in tag, also when it closes, and a longer name is not', async () => {
-	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
-	const line = '<template><MeekoThemeToggle mode="select" bind:themes="value"><snippet name="dark">x</snippet></MeekoThemeToggle><MeekoThemeToggles /></template>'
-	const tokens = tokenize(grammar, [line])
-	const builtin = 'entity.name.function.builtin.meeko'
-	assert.equal(tokens.filter((token) => token.text === 'MeekoThemeToggle' && token.scopes.includes(builtin)).length, 2, '<MeekoThemeToggle> and </MeekoThemeToggle> are built-ins')
-	assert.ok(!tokens.some((token) => token.text.startsWith('MeekoThemeToggles') && token.scopes.includes(builtin)), 'a longer name keeps the component color')
-	assert.ok(
-		tokens.some((token) => token.text === 'value' && token.scopes.includes('meta.embedded.inline.typescript')),
-		'bind:themes is TypeScript',
-	)
-})
-
 test('match of <MeekoLink> is a plain attribute with a string value, and bind:match is TypeScript', async () => {
 	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
 	const line = '<template><MeekoLink to="/dashboard" match="prefix">Panel</MeekoLink><MeekoLink to="/" bind:match="value">Inicio</MeekoLink></template>'
@@ -410,17 +398,16 @@ test('bind without a name is a directive with a TypeScript value, except on a cu
 	)
 })
 
-test('<MeekoPopover> and <MeekoSelect> are built-in tags, also when they close, and longer names are not', async () => {
+test('the built-in tags of the grammar are the ones the core declares', async () => {
 	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
-	const line = '<template><MeekoPopover role="menu"><snippet name="trigger">x</snippet></MeekoPopover><MeekoSelect model="color" bind:options="colors" /><MeekoSelects /></template>'
-	const tokens = tokenize(grammar, [line])
 	const builtin = 'entity.name.function.builtin.meeko'
-	assert.equal(tokens.filter((token) => token.text === 'MeekoPopover' && token.scopes.includes(builtin)).length, 2, '<MeekoPopover> and </MeekoPopover> are built-ins')
-	assert.equal(tokens.filter((token) => token.text === 'MeekoSelect' && token.scopes.includes(builtin)).length, 1, '<MeekoSelect /> is a built-in')
-	assert.ok(!tokens.some((token) => token.text.startsWith('MeekoSelects') && token.scopes.includes(builtin)), 'a longer name keeps the component color')
-	assert.ok(
-		tokens.some((token) => token.text === 'colors' && token.scopes.includes('meta.embedded.inline.typescript')),
-		'bind:options is TypeScript',
+	const retired = ['MeekoPopover', 'MeekoSelect', 'MeekoThemeToggle']
+	const tags = [...builtinComponents, ...retired]
+	const tokens = tokenize(grammar, [`<template>${tags.map((tag) => `<${tag}>x</${tag}>`).join('')}</template>`])
+	const colored = tokens.filter((token) => token.scopes.includes(builtin)).map((token) => token.text)
+	assert.deepEqual(
+		colored,
+		builtinComponents.flatMap((tag) => [tag, tag]),
 	)
 })
 

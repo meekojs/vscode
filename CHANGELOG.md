@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+- El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.0, con sus diagnósticos y su formato. Lo usan los `.meeko` sueltos y los proyectos sin Meeko instalado; un proyecto con Meeko 1.x sigue usando el suyo.
+- `<MeekoPopover>`, `<MeekoSelect>` y `<MeekoThemeToggle>`, retiradas en Meeko 2.0, se colorean como un componente cualquiera. En su lugar, usa `<UIPopover>`, `<UICombobox>` y `<UIThemeToggle>` de `@meekojs/ui`.
+- El servidor incluido ya no ordena las clases con `meekoSortClasses`. Para ordenarlas, añade `prettier-plugin-tailwindcss` a la configuración de Prettier del proyecto.
 - La extensión se activa sin esperar al servidor de lenguaje: los comandos, los fragmentos y el resto de funciones propias responden antes, también si un servidor tarda o no arranca.
 - El servidor de lenguaje arranca más rápido a partir de la segunda vez, porque guarda su código ya compilado en la carpeta de datos de la extensión.
 

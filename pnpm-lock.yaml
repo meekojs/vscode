@@ -177,14 +177,14 @@ importers:
         version: 7.0.2
     devDependencies:
       '@meekojs/eslint-plugin':
-        specifier: ^1.15.0
-        version: 1.15.0(@meekojs/meeko@1.17.0)(eslint@10.15.0(jiti@2.7.0))
+        specifier: ^1.18.0
+        version: 1.18.0(@meekojs/meeko@2.0.0)(eslint@10.15.0(jiti@2.7.0))
       '@meekojs/meeko':
-        specifier: ^1.17.0
-        version: 1.17.0
+        specifier: ^2.0.0
+        version: 2.0.0
       '@meekojs/prettier-plugin':
-        specifier: ^1.15.0
-        version: 1.15.0(@meekojs/meeko@1.17.0)(prettier@3.10.1)
+        specifier: ^1.18.0
+        version: 1.18.0(@meekojs/meeko@2.0.0)(prettier@3.10.1)
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.4
@@ -457,15 +457,15 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@meekojs/eslint-plugin@1.15.0':
-    resolution: {integrity: sha512-NsO4jZ+rKQ0lqniI7HRZCcbJz0drUWYqE7ZqsSxAyZ+EGs/PTu1tlqtfvpA9TKwapNeOeoMYIvJwiXMj+ItCeA==}
+  '@meekojs/eslint-plugin@1.18.0':
+    resolution: {integrity: sha512-eGgiMkyI2Nq3ZkOqKN5Q9bSdJ2fICV8DJ0odBicS6UtQEx2ihdv0GhuAYN8RV31TWKzF6c06tpKhaWGRAqkLew==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@meekojs/meeko': '>=1.8 <2'
+      '@meekojs/meeko': '>=1.17 <3'
       eslint: ^10.0.0
 
-  '@meekojs/meeko@1.17.0':
-    resolution: {integrity: sha512-PtkRbuC/5dAJvQfxou3WeHsnseb6oEFjYJZ04SmshL7gtWXWzrrR4CL05xP5O8Xtt7VhTdZtgQVCYz+p7MA1mQ==}
+  '@meekojs/meeko@2.0.0':
+    resolution: {integrity: sha512-SrXlBFKAtqNWryxI/JjiC4btt9yl7szltvJRWhOOhGtd+PK8snA1TnAR3aVIY+cC7U3gtfULJ1023Eu1TPipVA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -474,11 +474,11 @@ packages:
       vite:
         optional: true
 
-  '@meekojs/prettier-plugin@1.15.0':
-    resolution: {integrity: sha512-0s0r3tXvfumPoZEQ7oh7rSxrvUxX9I7CvSMZM6FYXbWFi7Ujk5aozPmkEZj7NCo2ZWm1Bj+GvsHDL4rJQl4lxg==}
+  '@meekojs/prettier-plugin@1.18.0':
+    resolution: {integrity: sha512-8QUwCz9uYoHbUYcIBHExfv0qrj1husEzuzUelAGPIVLMLCR+oxpZGYDLEdGEn6djHPhGaMaOUkawkfCm18clVw==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@meekojs/meeko': '>=1.8 <2'
+      '@meekojs/meeko': '>=1.17 <3'
       prettier: ^3.9.10
 
   '@types/esrecurse@4.3.1':
@@ -1404,10 +1404,10 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@meekojs/eslint-plugin@1.15.0(@meekojs/meeko@1.17.0)(eslint@10.15.0(jiti@2.7.0))':
+  '@meekojs/eslint-plugin@1.18.0(@meekojs/meeko@2.0.0)(eslint@10.15.0(jiti@2.7.0))':
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.15.0(jiti@2.7.0))
-      '@meekojs/meeko': 1.17.0
+      '@meekojs/meeko': 2.0.0
       '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0)))(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
       '@typescript-eslint/parser': 8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
       '@typescript-eslint/utils': 8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
@@ -1418,7 +1418,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@meekojs/meeko@1.17.0':
+  '@meekojs/meeko@2.0.0':
     dependencies:
       '@typescript/typescript6': 6.0.2
       parse5: 8.1.1
@@ -1435,12 +1435,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@meekojs/prettier-plugin@1.15.0(@meekojs/meeko@1.17.0)(prettier@3.10.1)':
+  '@meekojs/prettier-plugin@1.18.0(@meekojs/meeko@2.0.0)(prettier@3.10.1)':
     dependencies:
-      '@meekojs/meeko': 1.17.0
-      '@typescript/typescript6': 6.0.2
-      postcss: 8.5.34
-      postcss-selector-parser: 7.2.1
+      '@meekojs/meeko': 2.0.0
       prettier: 3.10.1
 
   '@types/esrecurse@4.3.1': {}
