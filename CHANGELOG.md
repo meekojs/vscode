@@ -1,6 +1,6 @@
 # Cambios de Meeko Language
 
-## [Sin publicar]
+## [2.1.1] - 2026-12-15
 
 - El coloreado ya no se pierde debajo de un atributo cuyo valor termina en un tipo, como `bind:name="item.icon as IconName"` o `satisfies`.
 
