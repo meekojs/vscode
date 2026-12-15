@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## [Sin publicar]
+
+- El coloreado ya no se pierde debajo de un atributo cuyo valor termina en un tipo, como `bind:name="item.icon as IconName"` o `satisfies`.
+
 ## [2.1.0] - 2026-12-13
 
 - El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.0, con sus diagnósticos y su formato. Lo usan los `.meeko` sueltos y los proyectos sin Meeko instalado; un proyecto con Meeko 1.x sigue usando el suyo.

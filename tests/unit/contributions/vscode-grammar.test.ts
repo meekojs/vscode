@@ -98,3 +98,23 @@ test('with the installed VS Code grammar, a script tag split over several lines 
 	// The section closes: the template after it is not TypeScript.
 	assert.ok(!scopesOf('ok').includes('meta.embedded.block.typescript'), JSON.stringify(scopesOf('ok')))
 })
+
+for (const [name, lines] of Object.entries({
+	'a type assertion': ['<UIIcon bind:name="item.icon as IconName" />'],
+	satisfies: ['<UIIcon bind:name="item.icon satisfies IconName" />'],
+	'single quotes': ["<UIIcon bind:name='item.icon as IconName' />"],
+	'an HTML tag': ['<input model="query as IconName">'],
+	'a custom element': ['<x-icon bind:name="item.icon as IconName"></x-icon>'],
+	html: ['<p html="item.icon as IconName"></p>'],
+	'<render>': ['<render snippet="icon" args="item.icon as IconName" />'],
+	'<MeekoAwait>': ['<MeekoAwait for="item.icon as IconName"></MeekoAwait>'],
+	'a value over several lines': ['<UIIcon', '\tbind:name="pick(', '\t\titem.icon', '\t) as IconName"', '/>'],
+})) {
+	test(`with the installed VS Code grammar, a type at the end of an attribute value does not swallow its closing quote: ${name}`, { skip: !app }, async () => {
+		const tokens = tokenize(await loadInstalledGrammar(), ['<template>', ...lines, '<em class="later">after</em>', '</template>'])
+		const scopesOf = (text: string) => tokens.find((token) => token.text === text)?.scopes ?? []
+		assert.ok(scopesOf('IconName').includes('entity.name.type.ts'), JSON.stringify(scopesOf('IconName')))
+		assert.ok(scopesOf('em').includes('entity.name.tag.html'), JSON.stringify(scopesOf('em')))
+		assert.ok(!scopesOf('after').includes('meta.embedded.inline.typescript'), JSON.stringify(scopesOf('after')))
+	})
+}
