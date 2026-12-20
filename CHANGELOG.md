@@ -1,5 +1,10 @@
 # Cambios de Meeko Language
 
+## [2.2.0] - 2026-12-20
+
+- El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.5. El completado responde antes, sobre todo en Windows y en proyectos que cruzan WSL y Windows, y sigue ofreciendo props y miembros con la plantilla a medio escribir (`<Card ti`, un elemento sin cerrar o un `{` sin su `}`). Trae también los diagnósticos de Meeko 2.1 a 2.5, como `MEEK155`, `MEEK156` y `MEEK157`. Un proyecto con Meeko instalado sigue usando su propio servidor.
+- `<MeekoBoundary>`, nueva en Meeko 2.1, se colorea como las demás etiquetas propias de Meeko.
+
 ## [2.1.1] - 2026-12-15
 
 - El coloreado ya no se pierde debajo de un atributo cuyo valor termina en un tipo, como `bind:name="item.icon as IconName"` o `satisfies`.
