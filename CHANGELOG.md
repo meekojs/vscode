@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## [2.3.0] - 2026-12-22
+
+- El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.7. Guardar un `.meeko` ya no recompila las declaraciones de todos los componentes del proyecto: el servidor responde antes al formateo y al autocompletado justo después de guardar. Trae también el aviso `MEEK158` de un `definePage(...)` suelto en `<script server>`, de Meeko 2.6. Un proyecto con Meeko instalado sigue usando el servidor de su versión: actualízalo a la 2.7 para tener estas mejoras.
+
 ## [2.2.0] - 2026-12-20
 
 - El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.5. El completado responde antes, sobre todo en Windows y en proyectos que cruzan WSL y Windows, y sigue ofreciendo props y miembros con la plantilla a medio escribir (`<Card ti`, un elemento sin cerrar o un `{` sin su `}`). Trae también los diagnósticos de Meeko 2.1 a 2.5, como `MEEK155`, `MEEK156` y `MEEK157`. Un proyecto con Meeko instalado sigue usando su propio servidor.

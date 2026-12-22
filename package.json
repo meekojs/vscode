@@ -1,7 +1,7 @@
 {
 	"name": "meeko-language",
 	"displayName": "Meeko Language",
-	"version": "2.2.0",
+	"version": "2.3.0",
 	"private": true,
 	"description": "%description%",
 	"categories": [
@@ -382,7 +382,7 @@
 	},
 	"devDependencies": {
 		"@meekojs/eslint-plugin": "^1.18.0",
-		"@meekojs/meeko": "^2.5.0",
+		"@meekojs/meeko": "^2.7.0",
 		"@meekojs/prettier-plugin": "^1.18.0",
 		"@types/node": "^24.19.2",
 		"@types/vscode": "1.144.0",
