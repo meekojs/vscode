@@ -115,6 +115,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'features/execution-zones/ranges',
 		'features/live-values/bridge-connection',
 		'features/live-values/bridge-protocol',
+		'features/live-values/dev-directory',
 		'features/live-values/dev-files',
 		'features/live-values/model',
 		'features/live-values/workspace',
