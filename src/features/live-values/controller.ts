@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { basename, dirname } from 'node:path'
 import * as vscode from 'vscode'
 
 import type { LiveDecoration } from './decorations'
@@ -10,7 +11,8 @@ import { t } from '../../shared/l10n'
 import { isMeekoDocument, meekoLanguageId, meekoSettings } from '../../shared/meeko'
 import { BridgeConnection, isAlive } from './bridge-connection'
 import { LiveDecorations } from './decorations'
-import { bridgeDescriptorGlob, bridgeOffFromRecord, devServerRecordGlob, isWorkspaceBridgeDescriptor, isWorkspaceDevServerRecord } from './dev-files'
+import { DevDirectory } from './dev-directory'
+import { bridgeDescriptorGlob, bridgeOffFromRecord, devDirectoryGlob, devServerRecordGlob, isWorkspaceBridgeDescriptor, isWorkspaceDevServerRecord, isWorkspaceMeekoDirectory } from './dev-files'
 import { editSignal, entryOf } from './edit-signal'
 import { groupSignals, hoverMarkdown, liveStatus } from './model'
 import { localWorkspacePath, reconcileWatchedFolders } from './workspace'
@@ -19,12 +21,20 @@ const editCommand = 'meeko.live.editSignal'
 const reconnectCommand = 'meeko.live.reconnect'
 /** Archivos de `meeko dev` que se buscan por carpeta: sobran para un workspace y acotan la búsqueda. */
 const maxDevFiles = 50
+/**
+ * En Linux, VS Code no suele llegar a vigilar una carpeta creada a la vez que su padre, ni entonces ni después: del
+ * primer `meeko dev` de un proyecto sólo avisa de que existe `.meeko/`. Ahí sus archivos se vigilan con `DevDirectory`.
+ */
+const watchesDevDirectories = process.platform === 'linux'
 const caseInsensitive = process.platform === 'win32' || process.platform === 'darwin'
 
 /** `true` si `folder` es la carpeta más interna que contiene `uri`. */
 function belongsTo(folder: vscode.WorkspaceFolder, uri: vscode.Uri): boolean {
 	return vscode.workspace.getWorkspaceFolder(uri)?.uri.toString() === folder.uri.toString()
 }
+
+/** La carpeta `.meeko` de un archivo de su `dev/`. */
+const meekoDirectoryOf = (uri: vscode.Uri): string => dirname(dirname(uri.fsPath))
 
 /** Estado observable de los valores en vivo, para las pruebas del host de VS Code. */
 export interface MeekoLiveApi {
@@ -46,6 +56,8 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 	/** `meeko dev` en marcha sin puente, por la ruta de su `.meeko/dev/server.json`. */
 	const bridgesOff = new Map<string, BridgeOff>()
 	const folderWatchers = new Map<string, vscode.Disposable[]>()
+	/** Carpetas `.meeko` vigiladas, por su ruta. */
+	const devDirectories = new Map<string, DevDirectory>()
 	let disposed = false
 	let statusVisible = false
 
@@ -172,33 +184,77 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		if (bridgesOff.delete(uri.fsPath)) updateStatus()
 	}
 
+	/** Lee un archivo de `meeko dev`; cada lector descarta los que no son suyos. */
+	const devFileFound = (uri: vscode.Uri): void => {
+		connect(uri)
+		void readRecord(uri)
+	}
+
+	const devFileGone = (uri: vscode.Uri): void => {
+		disconnect(uri)
+		dropRecord(uri)
+	}
+
+	/** Empieza a vigilar una carpeta `.meeko` y a leer sus archivos; `false` si no es de un proyecto o ya se vigilaba. */
+	const trackDirectory = (directory: string): boolean => {
+		const path = workspacePath(vscode.Uri.file(directory))
+		if (disposed || !watchesDevDirectories || devDirectories.has(directory) || !path || !isWorkspaceMeekoDirectory(path)) return false
+		devDirectories.set(
+			directory,
+			new DevDirectory(directory, {
+				found: (file) => devFileFound(vscode.Uri.file(file)),
+				gone: (file) => devFileGone(vscode.Uri.file(file)),
+				log: (message) => output.debug(message),
+			}),
+		)
+		return true
+	}
+
 	const discover = async (folder: vscode.WorkspaceFolder): Promise<void> => {
 		if (disposed || !settings().enabled || folder.uri.scheme !== 'file') return
-		const [found, records] = await Promise.all([
-			vscode.workspace.findFiles(new vscode.RelativePattern(folder, bridgeDescriptorGlob), '**/node_modules/**', maxDevFiles),
-			vscode.workspace.findFiles(new vscode.RelativePattern(folder, devServerRecordGlob), '**/node_modules/**', maxDevFiles),
-		])
-		for (const uri of found) if (belongsTo(folder, uri)) connect(uri)
-		await Promise.all(records.filter((uri) => belongsTo(folder, uri)).map(readRecord))
+		const found = await Promise.all([bridgeDescriptorGlob, devServerRecordGlob].map((glob) => vscode.workspace.findFiles(new vscode.RelativePattern(folder, glob), '**/node_modules/**', maxDevFiles)))
+		const files = found.flat().filter((uri) => belongsTo(folder, uri))
+		const started = new Set(files.map(meekoDirectoryOf).filter(trackDirectory))
+		// Los de una carpeta recién vigilada los lee `DevDirectory`.
+		for (const uri of files) if (!started.has(meekoDirectoryOf(uri))) devFileFound(uri)
 	}
 
 	const discoverAll = async (): Promise<void> => {
 		await Promise.all((vscode.workspace.workspaceFolders ?? []).map(discover))
 	}
 
+	/** Observadores de una carpeta del workspace. */
+	const watchFolder = (folder: vscode.WorkspaceFolder): vscode.Disposable[] => {
+		const watch = (glob: string, found: (uri: vscode.Uri) => void, gone: (uri: vscode.Uri) => void): vscode.Disposable[] => {
+			const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob))
+			const owned =
+				(handle: (uri: vscode.Uri) => void) =>
+				(uri: vscode.Uri): void => {
+					if (belongsTo(folder, uri)) handle(uri)
+				}
+			return [watcher, watcher.onDidCreate(owned(found)), watcher.onDidChange(owned(found)), watcher.onDidDelete(owned(gone))]
+		}
+		const watchFiles = (found: (uri: vscode.Uri) => void, gone: (uri: vscode.Uri) => void): vscode.Disposable[] => [bridgeDescriptorGlob, devServerRecordGlob].flatMap((glob) => watch(glob, found, gone))
+		if (!watchesDevDirectories) return watchFiles(devFileFound, devFileGone)
+		const directoryChanged = (uri: vscode.Uri): void => {
+			const directory = basename(uri.fsPath) === 'dev' ? dirname(uri.fsPath) : uri.fsPath
+			if (!trackDirectory(directory)) devDirectories.get(directory)?.refresh()
+		}
+		// El primer archivo de una carpeta que ya estaba, pero vacía, empieza a vigilarla.
+		const fileChanged = (uri: vscode.Uri): void => {
+			const directory = meekoDirectoryOf(uri)
+			if (!trackDirectory(directory)) void devDirectories.get(directory)?.scan()
+		}
+		return [...watch(devDirectoryGlob, directoryChanged, directoryChanged), ...watchFiles(fileChanged, fileChanged)]
+	}
+
 	const reconcileFolders = (): void => {
-		const added = reconcileWatchedFolders(vscode.workspace.workspaceFolders ?? [], folderWatchers, (folder) => {
-			const watch = (glob: string, found: (uri: vscode.Uri) => void, gone: (uri: vscode.Uri) => void): vscode.Disposable[] => {
-				const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob))
-				const owned =
-					(handle: (uri: vscode.Uri) => void) =>
-					(uri: vscode.Uri): void => {
-						if (belongsTo(folder, uri)) handle(uri)
-					}
-				return [watcher, watcher.onDidCreate(owned(found)), watcher.onDidChange(owned(found)), watcher.onDidDelete(owned(gone))]
-			}
-			return [...watch(bridgeDescriptorGlob, connect, disconnect), ...watch(devServerRecordGlob, (uri) => void readRecord(uri), dropRecord)]
-		})
+		const added = reconcileWatchedFolders(vscode.workspace.workspaceFolders ?? [], folderWatchers, watchFolder)
+		for (const [key, directory] of devDirectories) {
+			if (workspacePath(vscode.Uri.file(key)) !== undefined) continue
+			directory.dispose()
+			devDirectories.delete(key)
+		}
 		for (const key of connections.keys()) {
 			if (workspacePath(vscode.Uri.file(key)) === undefined) disconnect(vscode.Uri.file(key))
 		}
@@ -216,6 +272,8 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 				disposed = true
 				for (const watchers of folderWatchers.values()) for (const watcher of watchers) watcher.dispose()
 				folderWatchers.clear()
+				for (const directory of devDirectories.values()) directory.dispose()
+				devDirectories.clear()
 				disconnectAll()
 				decorations.dispose()
 			},

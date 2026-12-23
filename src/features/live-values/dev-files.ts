@@ -9,6 +9,12 @@ export const bridgeDescriptorGlob = '**/.meeko/dev/editor-bridge-*.json'
 /** Registro de cada `meeko dev` en marcha: `.meeko/dev/server.json` del proyecto que sirve. */
 export const devServerRecordGlob = '**/.meeko/dev/server.json'
 
+/** Las carpetas de un proyecto donde escribe `meeko dev`: `.meeko/` y su `dev/`. */
+export const devDirectoryGlob = '**/{.meeko,.meeko/dev}'
+
+/** `true` si ninguna carpeta de la ruta es de un paquete instalado o del `.meeko/` de otro proyecto. */
+const isWorkspaceProject = (segments: readonly string[]): boolean => !segments.some((segment) => segment === 'node_modules' || segment === '.meeko')
+
 /**
  * `true` si `path`, relativa a la carpeta del workspace, es un archivo de `.meeko/dev/` de un proyecto
  * del workspace y su nombre cumple `name`. Se descartan los de paquetes en `node_modules` (un paquete
@@ -18,7 +24,13 @@ export const devServerRecordGlob = '**/.meeko/dev/server.json'
 function isWorkspaceDevFile(path: string, name: RegExp): boolean {
 	const segments = path.split(/[\\/]/).filter(Boolean)
 	if (!name.test(segments.at(-1) ?? '') || segments.at(-2) !== 'dev' || segments.at(-3) !== '.meeko') return false
-	return !segments.slice(0, -3).some((segment) => segment === 'node_modules' || segment === '.meeko')
+	return isWorkspaceProject(segments.slice(0, -3))
+}
+
+/** `true` si la ruta, relativa a la carpeta del workspace, es la carpeta `.meeko` de uno de sus proyectos. */
+export function isWorkspaceMeekoDirectory(path: string): boolean {
+	const segments = path.split(/[\\/]/).filter(Boolean)
+	return segments.at(-1) === '.meeko' && isWorkspaceProject(segments.slice(0, -1))
 }
 
 /** `true` si la ruta, relativa a la carpeta del workspace, es un descriptor del puente de uno de sus proyectos. */

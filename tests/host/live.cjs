@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { existsSync, writeFileSync } = require('node:fs')
+const { existsSync, mkdirSync, rmSync, writeFileSync } = require('node:fs')
 const { createServer } = require('node:http')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
@@ -87,6 +87,9 @@ exports.run = async function run() {
 			'',
 		].join('\n'),
 	)
+	// Projects without `.meeko/` yet; the last step starts `meeko dev` in them.
+	const freshProjects = Array.from({ length: 8 }, (_, index) => path.join(consumer, `fresh-${index}`))
+	for (const project of freshProjects) mkdirSync(project)
 	const extension = vscode.extensions.getExtension('meekojs.meeko-language')
 	const api = await extension.activate()
 	assert.ok(api.live, 'La extensión expone el estado de los valores en vivo')
@@ -173,4 +176,21 @@ exports.run = async function run() {
 	await vscode.workspace.getConfiguration('meeko').update('live.enabled', undefined, vscode.ConfigurationTarget.Global)
 	await waitFor(() => api.live.connected, 'Reactivar meeko.live.enabled reconecta')
 	await dev.stop()
+	await waitFor(() => api.live.connections === 0, 'Al parar meeko dev no quedan conexiones')
+
+	// On Linux, VS Code rarely watches a folder created together with its parent, neither then nor later (meekojs/meeko#767).
+	const descriptors = [...freshProjects, path.join(consumer, 'existing')].map((project) => path.join(project, '.meeko', 'dev', 'editor-bridge-1.json'))
+	for (const descriptor of descriptors) {
+		mkdirSync(path.dirname(descriptor), { recursive: true })
+		writeFileSync(descriptor, '{}')
+	}
+	await waitFor(
+		() => api.live.connections === descriptors.length,
+		() => `Descriptores detectados: ${api.live.connections} de ${descriptors.length}`,
+	)
+	for (const descriptor of descriptors) rmSync(descriptor)
+	await waitFor(
+		() => api.live.connections === 0,
+		() => `Descriptores borrados que siguen conectados: ${api.live.connections} de ${descriptors.length}`,
+	)
 }

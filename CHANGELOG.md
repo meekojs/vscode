@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## [Sin publicar]
+
+- En Linux, los valores en vivo se conectan también la primera vez que se ejecuta `meeko dev` en un proyecto con VS Code abierto. Antes la extensión podía quedarse en «disconnected» hasta recargar la ventana, porque VS Code no siempre vigila una carpeta recién creada ([meeko#767](https://github.com/meekojs/meeko/issues/767)).
+
 ## [2.3.0] - 2026-12-22
 
 - El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.7. Guardar un `.meeko` ya no recompila las declaraciones de todos los componentes del proyecto: el servidor responde antes al formateo y al autocompletado justo después de guardar. Trae también el aviso `MEEK158` de un `definePage(...)` suelto en `<script server>`, de Meeko 2.6. Un proyecto con Meeko instalado sigue usando el servidor de su versión: actualízalo a la 2.7 para tener estas mejoras.
