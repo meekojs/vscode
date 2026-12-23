@@ -55,6 +55,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      - name: Compilación, tipos, lint y formato
+        if: runner.os == 'Linux'
+        run: |
+          pnpm run build
+          pnpm run check
+          pnpm run lint
+          pnpm run format:check
       - run: pnpm run test
       - run: pnpm run package:vsix
       - run: pnpm run test:host:isolated

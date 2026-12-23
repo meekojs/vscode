@@ -6,7 +6,7 @@ Los secretos se guardan en **Settings → Secrets and variables → Actions → 
 
 ## Visual Studio Marketplace y Open VSX
 
-`publish-vscode.yml` comprueba que `vscode-v<versión>` coincide con `package.json` y que la versión es `major.minor.patch`; ninguna de las dos tiendas acepta sufijos de prerelease en la versión de la extensión. Después ejecuta en Windows, Ubuntu y macOS las pruebas unitarias de la extensión, el VSIX de la plataforma y la prueba en un host aislado de VS Code. Sólo si todo pasa, empaqueta los seis VSIX y los publica con `@vscode/vsce@4.1.0` y `ovsx@1.3.0`, ambas versiones fijadas. Para Marketplace, `vsce publish --azure-credential` toma el acceso de la sesión que abre `azure/login` con Entra ID; con el PAT transitorio y en Open VSX, cada herramienta lee su token de la variable de entorno. Ningún token aparece en la línea de órdenes. `--skip-duplicate` permite repetir la ejecución si una tienda falló después de que la otra publicara.
+`publish-vscode.yml` comprueba que `vscode-v<versión>` coincide con `package.json` y que la versión es `major.minor.patch`; ninguna de las dos tiendas acepta sufijos de prerelease en la versión de la extensión. Después ejecuta en Windows, Ubuntu y macOS las pruebas unitarias de la extensión, el VSIX de la plataforma y la prueba en un host aislado de VS Code; en Ubuntu, además, la compilación, los tipos, el lint y el formato. Sólo si todo pasa, empaqueta los seis VSIX y los publica con `@vscode/vsce@4.1.0` y `ovsx@1.3.0`, ambas versiones fijadas. Para Marketplace, `vsce publish --azure-credential` toma el acceso de la sesión que abre `azure/login` con Entra ID; con el PAT transitorio y en Open VSX, cada herramienta lee su token de la variable de entorno. Ningún token aparece en la línea de órdenes. `--skip-duplicate` permite repetir la ejecución si una tienda falló después de que la otra publicara.
 
 | Secreto           | Uso                                                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -37,5 +37,5 @@ Alta en Open VSX:
 ## Publicar una versión
 
 1. Sube la versión en `package.json` y su `CHANGELOG.md`.
-2. Tras comprobar que CI pasó en `main`, crea la etiqueta `vscode-v<versión>` sobre ese commit y súbela.
+2. Tras comprobar que CI pasó en `main`, crea la etiqueta `vscode-v<versión>` sobre ese commit y súbela. Sólo puede hacerlo un administrador del repositorio.
 3. Revisa la ejecución: los pasos omitidos por falta de secretos aparecen como avisos. Comprueba después la versión en cada tienda.
