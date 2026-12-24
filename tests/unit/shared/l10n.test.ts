@@ -112,6 +112,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'shared/meeko',
 		'shared/values',
 		'features/auto-close/trigger',
+		'features/component-drop/dropped-file',
 		'features/execution-zones/ranges',
 		'features/live-values/bridge-connection',
 		'features/live-values/bridge-protocol',

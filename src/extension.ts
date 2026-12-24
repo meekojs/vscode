@@ -7,6 +7,7 @@ import type { ServerScope } from './language-server/language-servers'
 
 import { setupHotReload } from './dev/hot-reload'
 import { registerAutoClosingTags } from './features/auto-close/auto-close'
+import { registerComponentDrop } from './features/component-drop/provider'
 import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
 import { registerLiveValues } from './features/live-values/controller'
 import { registerScaffoldCommands } from './features/scaffold/commands'
@@ -31,6 +32,7 @@ function announcedProviders(current: LanguageServers): AnnouncedProvider<ServerS
 	return [
 		new AnnouncedProvider(scopes('scriptReferences'), (announced) => registerScriptReferences(scripts(announced), clientFor('scriptReferences'))),
 		new AnnouncedProvider(scopes('scriptRename'), (announced) => registerScriptRename(scripts(announced), clientFor('scriptRename'))),
+		new AnnouncedProvider(scopes('componentDrop'), (announced) => registerComponentDrop(components(announced), clientFor('componentDrop'))),
 		// Uno para todos los `.meeko`, como el de documento. Registrado, VS Code ofrece «Dar formato a la selección».
 		new AnnouncedProvider(
 			() => current.scopes((capabilities) => Boolean(capabilities.documentRangeFormattingProvider)),
