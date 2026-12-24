@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 
 import type { MeekoExtensionApi } from './api'
 import type { ExecutionZoneItem } from './features/execution-zones/ranges'
+import type { ServerScope } from './language-server/language-servers'
 
 import { setupHotReload } from './dev/hot-reload'
 import { registerAutoClosingTags } from './features/auto-close/auto-close'
@@ -9,6 +10,7 @@ import { ExecutionZoneDecorations, executionZonesRequest } from './features/exec
 import { registerLiveValues } from './features/live-values/controller'
 import { registerScaffoldCommands } from './features/scaffold/commands'
 import { registerSnippetCompletion } from './features/snippets/completion'
+import { AnnouncedProvider } from './language-server/announced-features'
 import { LanguageServers } from './language-server/language-servers'
 import { restartCommand, showOutputCommand } from './language-server/server-status'
 import { registerServerStatus } from './language-server/status-item'
@@ -17,6 +19,21 @@ import { meekoLanguageId, meekoSettings } from './shared/meeko'
 
 let zones: ExecutionZoneDecorations | undefined
 let servers: LanguageServers | undefined
+
+/** Proveedores que dependen de lo que anuncian los servidores en marcha, y que sólo entonces se registran. */
+function announcedProviders(current: LanguageServers): AnnouncedProvider<ServerScope>[] {
+	const components = (announced: readonly ServerScope[]): vscode.DocumentFilter[] => announced.flatMap((scope) => scope.components)
+	return [
+		// Uno para todos los `.meeko`, como el de documento. Registrado, VS Code ofrece «Dar formato a la selección».
+		new AnnouncedProvider(
+			() => current.scopes((capabilities) => Boolean(capabilities.documentRangeFormattingProvider)),
+			(announced) =>
+				vscode.languages.registerDocumentRangeFormattingEditProvider(components(announced), {
+					provideDocumentRangeFormattingEdits: (document, range, options, token) => current.rangeFormattingEdits(document, range, options, token),
+				}),
+		),
+	]
+}
 
 /**
  * Registra las funciones de la extensión y arranca los servidores de lenguaje, donde vive la lógica
@@ -31,15 +48,18 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 	const output = vscode.window.createOutputChannel('Meeko', { log: true })
 	context.subscriptions.push(output)
 	const current = new LanguageServers(context, output, (settled) => {
+		for (const provider of announced) provider.update()
 		if (settled) zones?.refreshVisible()
 		status.update()
 	})
 	servers = current
+	const announced = announcedProviders(current)
 	const status = registerServerStatus((uri) => current.stateFor(uri))
 	const refresh = (force = false): Promise<void> => current.refresh(force).catch((error: unknown) => output.error(`No se pudo reiniciar Meeko: ${String(error)}`))
 	// Nada de lo siguiente necesita un servidor en marcha: si uno no arranca, todo ello sigue funcionando.
 	context.subscriptions.push(
 		status,
+		...announced,
 		registerSnippetCompletion(),
 		registerAutoClosingTags((uri) => servers?.clientFor(uri)),
 		registerScaffoldCommands(),

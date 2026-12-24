@@ -8,6 +8,7 @@ import { classProvidersMethod, classSettingsForServer, requestClassProviders } f
 import { insideStyle, withoutCssCompletion } from './css-completion'
 import { ownerOf } from './document-owner'
 import { ownedDocuments } from './owned-documents'
+import { ownedFiles } from './owned-files'
 import { referenceLens } from './reference-lens'
 import { extensionActive } from './server-settings'
 
@@ -47,6 +48,7 @@ export function clientMiddleware(owner: MiddlewareOwner): Middleware {
 		// los archivos de otras carpetas: una carpeta externa resuelve importaciones hacia una anidada y
 		// viceversa, así que descartarlos dejaría programas obsoletos.
 		workspace: {
+			...ownedFiles(owns),
 			configuration: async (params, token, next) => {
 				const values = await next(params, token)
 				if (!Array.isArray(values)) return values
