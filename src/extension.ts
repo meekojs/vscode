@@ -10,6 +10,7 @@ import { registerAutoClosingTags } from './features/auto-close/auto-close'
 import { registerComponentDrop } from './features/component-drop/provider'
 import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
 import { registerLiveValues } from './features/live-values/controller'
+import { ReactivityDecorations } from './features/reactivity-dependencies/decorations'
 import { registerScaffoldCommands } from './features/scaffold/commands'
 import { registerScriptReferences, registerScriptRename, scriptSelector } from './features/script-references/providers'
 import { registerSnippetCompletion } from './features/snippets/completion'
@@ -58,17 +59,20 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 	context.subscriptions.push(output)
 	const current = new LanguageServers(context, output, (settled) => {
 		for (const provider of announced) provider.update()
+		void reactivity.refresh()
 		if (settled) zones?.refreshVisible()
 		status.update()
 	})
 	servers = current
 	const announced = announcedProviders(current)
+	const reactivity = new ReactivityDecorations((uri) => current.announcing(uri, 'reactivityDependencies'))
 	const status = registerServerStatus((uri) => current.stateFor(uri))
 	const refresh = (force = false): Promise<void> => current.refresh(force).catch((error: unknown) => output.error(`No se pudo reiniciar Meeko: ${String(error)}`))
 	// Nada de lo siguiente necesita un servidor en marcha: si uno no arranca, todo ello sigue funcionando.
 	context.subscriptions.push(
 		status,
 		...announced,
+		reactivity,
 		registerSnippetCompletion(),
 		registerAutoClosingTags((uri) => servers?.clientFor(uri)),
 		registerScaffoldCommands(),
@@ -106,6 +110,7 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 			return status.current()
 		},
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
+		reactivityDependencies: (uri) => reactivity.shown(uri),
 		live: registerLiveValues(context, output),
 	}
 }

@@ -120,6 +120,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'features/live-values/dev-files',
 		'features/live-values/model',
 		'features/live-values/workspace',
+		'features/reactivity-dependencies/lines',
 		'features/scaffold/files',
 		'features/script-references/documents',
 		'features/script-references/rename-outcome',

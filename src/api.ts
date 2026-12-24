@@ -2,6 +2,7 @@ import type * as vscode from 'vscode'
 
 import type { ExecutionZoneItem } from './features/execution-zones/ranges'
 import type { MeekoLiveApi } from './features/live-values/controller'
+import type { ReactivityLines } from './features/reactivity-dependencies/decorations'
 import type { ResolvedLanguageServer } from './language-server/server-resolution'
 import type { ServerState, ServerStatus } from './language-server/server-status'
 
@@ -18,6 +19,8 @@ export interface MeekoExtensionApi {
 	readonly status: ServerStatus | undefined
 	/** Zonas de ejecución decoradas en un documento, o `undefined` si aún no se pidieron. */
 	executionZones(uri: vscode.Uri): readonly ExecutionZoneItem[] | undefined
+	/** Líneas decoradas como dependencias reactivas del cursor, si el documento es el del editor activo y tiene alguna. */
+	reactivityDependencies(uri: vscode.Uri): ReactivityLines | undefined
 	/** Valores en vivo de `meeko dev`. */
 	readonly live: MeekoLiveApi
 }
