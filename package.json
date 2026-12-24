@@ -248,6 +248,13 @@
 					"meta.embedded.block.html": "html",
 					"meta.embedded.block.css": "css"
 				}
+			},
+			{
+				"scopeName": "markdown.meeko.reactive",
+				"path": "./syntaxes/markdown-meeko-reactive.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
 			}
 		],
 		"languages": [

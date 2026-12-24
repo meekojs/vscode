@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import textmate from 'vscode-textmate'
 
-import { loadMarkdownGrammar, type Token, tokenize } from '../../support/grammar.ts'
+import { loadMarkdownGrammar, loadMeekoGrammar, type Token, tokenize } from '../../support/grammar.ts'
 
 const { parseRawGrammar } = textmate
 
@@ -113,4 +113,18 @@ test('other blocks, inline text and comments are not colored as Meeko', async ()
 	]) {
 		assert.ok(!tokenize(grammar, lines).some(isMeeko), lines[0])
 	}
+})
+
+test('reactive names have in a meeko block the scopes they have in a .meeko file', async () => {
+	const lines = ['<script lang="ts">', 'const count = signal(0)', 'count.value++', '</script>', '<template><p>{count.value++}</p></template>']
+	const file = tokenize(await loadMeekoGrammar((scope) => embeddedGrammars.get(scope)), lines)
+	const markdown = tokenize(await load(), ['```meeko', ...lines, '```']).filter((token) => token.line > 0 && token.line <= lines.length)
+	const below = (tokens: Token[], root: string) => tokens.map((token) => [token.text, token.scopes.slice(token.scopes.indexOf(root) + 1)])
+	assert.deepEqual(below(markdown, block), below(file, 'source.meeko'))
+	assert.ok(has(file, 1, 'count', 'support.class.component.signal.meeko') && has(file, 2, 'value', 'keyword.control.write.meeko'))
+})
+
+test('reactive names of another Markdown block keep their colors', async () => {
+	const tokens = tokenize(await load(), ['```ts', 'const count = signal(0)', 'count.value++', '```'])
+	assert.ok(!tokens.some(isMeeko))
 })

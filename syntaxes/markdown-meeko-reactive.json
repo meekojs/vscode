@@ -1,0 +1,11 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "markdown.meeko.reactive",
+	"injectionSelector": "L:meta.embedded.block.meeko meta.embedded.block.typescript -comment -string, L:meta.embedded.block.meeko meta.embedded.inline.typescript -comment -string",
+	"patterns": [
+		{
+			"comment": "TextMate ignores the injections of an included grammar: the one of meeko.tmLanguage.json is repeated for the meeko blocks of Markdown.",
+			"include": "source.meeko#reactiveNames"
+		}
+	]
+}
