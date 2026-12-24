@@ -15,7 +15,8 @@ const unavailableCodes: readonly unknown[] = [-32601, -32097, -32096]
 /**
  * Interpreta la respuesta de `meeko/scriptRename`. Un error del servidor significa que el renombrado no
  * puede ser completo: cederlo a TypeScript cambiaría los `.ts` y dejaría rotos los `.meeko`, así que se
- * rechaza. Sólo se cede si no hay ningún `.meeko` que cambiar o si no se le pudo preguntar.
+ * rechaza. Sólo se cede si el servidor responde `null`, porque a TypeScript no se le escapa ningún uso, o
+ * si no se le pudo preguntar.
  *
  * @param request Respuesta pendiente del servidor.
  */

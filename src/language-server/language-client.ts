@@ -7,9 +7,10 @@ const formattingMethods: readonly string[] = [DocumentFormattingRequest.method, 
 
 /**
  * Un cliente sin formateadores propios, ni de documento ni de selección: los únicos son
- * `LanguageServers.formattingEdits` y `LanguageServers.rangeFormattingEdits`. VS Code ejecuta un formateador por documento y no prueba el siguiente cuando uno no responde
- * nada, y el selector de un cliente también asocia documentos de otro: los de una carpeta anidada
- * en la suya o, en el cliente global, todos los archivos.
+ * `LanguageServers.formattingEdits` y `LanguageServers.rangeFormattingEdits`. VS Code ejecuta un
+ * formateador por documento y no prueba el siguiente cuando uno no responde nada, y el selector de un
+ * cliente también asocia documentos de otro: los de una carpeta anidada en la suya o, en el cliente
+ * global, todos los archivos.
  */
 export class MeekoLanguageClient extends LanguageClient {
 	override registerFeature(feature: StaticFeature | DynamicFeature<unknown>): void {

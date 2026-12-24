@@ -43,6 +43,7 @@ El servidor declara en `capabilities.experimental.meeko` qué peticiones propias
 - **Orden del renombrado.** VS Code pregunta por orden de puntuación del selector y, a igualdad, deja para el final los proveedores de las extensiones integradas, como la de TypeScript; después va primero el último registrado (`languageFeatureRegistry.ts`). Empieza a pedir las ediciones por el proveedor que respondió a `prepareRename`: por eso el nuestro lo implementa y devuelve lo que responde TypeScript.
 - **Un formateador por documento.** Los clientes no registran formateadores, ni de documento ni de selección: los globs de una carpeta incluyen los archivos de otra anidada, y VS Code ejecuta uno solo.
 - **Un dueño por archivo.** `owned-documents.ts` filtra las peticiones sobre documentos, y `owned-files.ts`, los eventos de archivos creados, movidos o borrados.
+- **Scripts sin guardar.** El servidor sólo tiene abiertos los `.meeko`. El middleware añade en `documents` el texto de los `.ts` y `.js` sin guardar a las peticiones que los leen, si el servidor anuncia `scriptRename`.
 
 ## Trabajo diario
 

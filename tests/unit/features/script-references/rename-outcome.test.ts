@@ -9,7 +9,7 @@ test('the edit of the server is applied', async () => {
 	assert.deepEqual(await renameOutcome(Promise.resolve({ changes: {} })), { kind: 'edit', edit: { changes: {} } })
 })
 
-test('TypeScript renames when no .meeko changes or the server cannot be asked', async () => {
+test('TypeScript renames when the server leaves it to it or cannot be asked', async () => {
 	assert.deepEqual(await renameOutcome(Promise.resolve(null)), { kind: 'yield' })
 	for (const code of [-32601, -32097, -32096]) assert.deepEqual(await renameOutcome(failure(code, 'unavailable')), { kind: 'yield' }, String(code))
 })

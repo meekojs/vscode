@@ -122,7 +122,6 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'features/live-values/workspace',
 		'features/reactivity-dependencies/lines',
 		'features/scaffold/files',
-		'features/script-references/documents',
 		'features/script-references/rename-outcome',
 		'language-server/announced-features',
 		'language-server/class-providers',
@@ -133,6 +132,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'language-server/owned-files',
 		'language-server/server-resolution',
 		'language-server/server-status',
+		'language-server/unsaved-scripts',
 	]) {
 		assert.doesNotMatch(readFileSync(join(projectRoot, 'src', `${name}.ts`), 'utf8'), /from 'vscode'/, name)
 	}

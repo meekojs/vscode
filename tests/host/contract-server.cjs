@@ -17,7 +17,7 @@ const answers = {
 			documentRangeFormattingProvider: true,
 			workspace: { fileOperations: { willRename: { filters: [{ scheme: 'file', pattern: { glob: '**/*.{meeko,ts,mts,js,mjs}' } }] } } },
 		}
-		return { capabilities: { textDocumentSync: 1, documentFormattingProvider: true, ...(version === '2.8.0' ? {} : announced) } }
+		return { capabilities: { textDocumentSync: 1, documentFormattingProvider: true, referencesProvider: true, renameProvider: true, ...(version === '2.8.0' ? {} : announced) } }
 	},
 	shutdown: () => null,
 	'meeko/scriptReferences': () => [{ uri: `${root}/Card.meeko`, range: useInCard }],
@@ -27,6 +27,8 @@ const answers = {
 		return { changes: { [textDocument.uri]: [{ range: range(0, 13, 0, 19), newText: newName }], [`${root}/Card.meeko`]: [{ range: useInCard, newText: newName }] } }
 	},
 	'meeko/reactivityDependencies': ({ position }) => (position.line === 2 ? { dependencies: [range(1, 6, 1, 7)], dependents: [range(4, 10, 4, 13)] } : null),
+	'textDocument/references': () => [],
+	'textDocument/rename': () => ({ changes: {} }),
 	'textDocument/formatting': () => [{ range: range(0, 0, 0, 0), newText: 'document' }],
 	'textDocument/rangeFormatting': () => [{ range: range(0, 0, 0, 0), newText: 'range' }],
 	'workspace/willRenameFiles': () => null,

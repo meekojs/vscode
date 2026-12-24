@@ -73,18 +73,24 @@ exports.run = async function run() {
 	assert.equal(prepared.placeholder, 'shared')
 	await assert.rejects(async () => vscode.commands.executeCommand('vscode.prepareRename', uri(site, 'shared.ts'), new vscode.Position(0, 2)), /cannot rename/i)
 
-	// Los scripts sin guardar acompañan a la petición.
-	assert.deepEqual(received(site, 'meeko/scriptReferences').at(-1).params.documents, [])
+	// Los scripts sin guardar acompañan a las peticiones propias y a las estándar que los leen.
+	const cardUse = new vscode.Position(1, 12)
+	const askAll = async (folder) => {
+		await vscode.workspace.openTextDocument(uri(folder, 'Card.meeko'))
+		await references(folder)
+		await vscode.commands.executeCommand('vscode.executeReferenceProvider', uri(folder, 'Card.meeko'), cardUse)
+		await vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', uri(folder, 'Card.meeko'), cardUse, 'renamed')
+	}
+	const sent = (folder, method) => received(folder, method).at(-1).params.documents
+	const standard = ['textDocument/references', 'textDocument/rename']
+	await askAll(site)
+	for (const method of ['meeko/scriptReferences', ...standard]) assert.equal(sent(site, method), undefined, method)
 	const script = await vscode.window.showTextDocument(uri(site, 'shared.ts'))
 	await script.edit((edit) => edit.insert(new vscode.Position(2, 0), '// unsaved\n'))
-	await references(site)
-	assert.deepEqual(
-		received(site, 'meeko/scriptReferences')
-			.at(-1)
-			.params.documents.map((item) => item.text.includes('// unsaved')),
-		[true],
-	)
-	await vscode.commands.executeCommand('workbench.action.files.revert')
+	await askAll(site)
+	for (const method of ['meeko/scriptReferences', ...standard]) assert.deepEqual(sent(site, method), [{ uri: script.document.uri.toString(), text: script.document.getText() }], method)
+	await askAll(old)
+	for (const method of standard) assert.equal(sent(old, method), undefined, `${method} without announced features`)
 
 	// Un solo formateador de cada tipo por documento, también en la carpeta anidada.
 	const options = { tabSize: 2, insertSpaces: false }
@@ -113,6 +119,12 @@ exports.run = async function run() {
 		[['shared.ts']],
 	)
 	assert.deepEqual(received(site, 'workspace/willRenameFiles'), [])
+	assert.deepEqual(
+		sent(nested, 'workspace/willRenameFiles').map((item) => item.uri),
+		[script.document.uri.toString()],
+	)
+	await vscode.window.showTextDocument(script.document)
+	await vscode.commands.executeCommand('workbench.action.files.revert')
 
 	// Dependencias reactivas: apagadas por defecto; al encenderlas siguen al cursor.
 	const card = uri(site, 'Card.meeko')

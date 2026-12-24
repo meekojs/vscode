@@ -3,18 +3,10 @@ import type { LanguageClient, Location, ReferenceParams, RenameParams, Workspace
 import * as vscode from 'vscode'
 import { RequestType } from 'vscode-languageclient/node'
 
-import type { ScriptText } from './documents'
-
-import { unsavedScripts } from './documents'
 import { renameOutcome } from './rename-outcome'
 
-/** Los scripts sin guardar que acompañan a cada petición. */
-interface WithDocuments {
-	readonly documents: readonly ScriptText[]
-}
-
-const scriptReferencesRequest = new RequestType<ReferenceParams & WithDocuments, Location[] | null, void>('meeko/scriptReferences')
-const scriptRenameRequest = new RequestType<RenameParams & WithDocuments, WorkspaceEdit | null, void>('meeko/scriptRename')
+const scriptReferencesRequest = new RequestType<ReferenceParams, Location[] | null, void>('meeko/scriptReferences')
+const scriptRenameRequest = new RequestType<RenameParams, WorkspaceEdit | null, void>('meeko/scriptRename')
 
 /** El cliente del servidor que atiende un documento y anuncia la función, si lo hay. */
 type FeatureClient = (uri: vscode.Uri) => LanguageClient | undefined
@@ -24,17 +16,13 @@ export function scriptSelector(folders: readonly vscode.WorkspaceFolder[]): vsco
 	return folders.flatMap((folder) => ['typescript', 'javascript'].map((language) => ({ language, scheme: 'file', pattern: new vscode.RelativePattern(folder, '**/*') })))
 }
 
-function openScripts(): ScriptText[] {
-	return unsavedScripts(vscode.workspace.textDocuments, (document) => vscode.workspace.getWorkspaceFolder(document.uri) !== undefined)
-}
-
 /** Añade los usos en `.meeko` a las referencias de un `.ts`; VS Code las suma a las de TypeScript. */
 export function registerScriptReferences(selector: vscode.DocumentSelector, clientFor: FeatureClient): vscode.Disposable {
 	return vscode.languages.registerReferenceProvider(selector, {
 		async provideReferences(document, position, context, token) {
 			const client = clientFor(document.uri)
 			if (!client) return undefined
-			const params = { ...client.code2ProtocolConverter.asReferenceParams(document, position, context), documents: openScripts() }
+			const params = client.code2ProtocolConverter.asReferenceParams(document, position, context)
 			try {
 				return await client.protocol2CodeConverter.asReferences(await client.sendRequest(scriptReferencesRequest, params, token), token)
 			} catch (error) {
@@ -81,7 +69,6 @@ class ScriptRenameProvider implements vscode.RenameProvider {
 			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
 			position: client.code2ProtocolConverter.asPosition(position),
 			newName,
-			documents: openScripts(),
 		}
 		const outcome = await renameOutcome(client.sendRequest(scriptRenameRequest, params, token))
 		if (outcome.kind === 'yield' || token.isCancellationRequested) return undefined

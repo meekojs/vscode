@@ -1,4 +1,4 @@
-/** Texto de un script con cambios sin guardar, tal como lo reciben `meeko/scriptReferences` y `meeko/scriptRename`. */
+/** Texto de un script con cambios sin guardar, tal como lo recibe el servidor. */
 export interface ScriptText {
 	readonly uri: string
 	readonly text: string
@@ -23,4 +23,21 @@ const scriptPath = /\.[cm]?[jt]s$/i
  */
 export function unsavedScripts<Document extends OpenDocument>(documents: readonly Document[], inWorkspace: (document: Document) => boolean): ScriptText[] {
 	return documents.filter((document) => document.isDirty && document.uri.scheme === 'file' && scriptPath.test(document.uri.path) && inWorkspace(document)).map((document) => ({ uri: document.uri.toString(), text: document.getText() }))
+}
+
+/** Peticiones en las que el servidor lee los scripts del proyecto y acepta el campo `documents`. */
+const scriptMethods: readonly string[] = ['meeko/scriptReferences', 'meeko/scriptRename', 'textDocument/references', 'textDocument/rename', 'workspace/willRenameFiles']
+
+/**
+ * Los parámetros de una petición con los scripts sin guardar en `documents`, si los usa y hay alguno; si
+ * no, los mismos. `documents` no es de LSP: sólo se envía a un servidor que anuncia `scriptRename`.
+ *
+ * @param method Método de la petición.
+ * @param params Sus parámetros.
+ * @param scripts Los scripts sin guardar; sólo se consultan si la petición los usa.
+ */
+export function withUnsavedScripts<Params>(method: string, params: Params, scripts: () => readonly ScriptText[]): Params {
+	if (!scriptMethods.includes(method)) return params
+	const documents = scripts()
+	return documents.length ? { ...params, documents } : params
 }
