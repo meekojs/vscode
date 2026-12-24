@@ -119,16 +119,6 @@ En un workspace no confiable la extensión nunca ejecuta código del proyecto: u
 | `meeko.live.inlineValues`              | `true`      | Muestra el valor en vivo al final de la línea de cada señal. Con `false`, el valor sigue en el hover.                                                                                                                                                                                     |
 | `meeko.trace.server`                   | `off`       | Activa el trace de cada servidor (`messages` o `verbose`). Para ver los mensajes, cambia el nivel del canal **Meeko** a **Trace**.                                                                                                                                                        |
 
-Si usas Fira Code y has activado `editor.bracketPairColorization.enabled: true` explícitamente, VS Code puede colorear por separado el `>` de `=>` dentro del TypeScript de un `.meeko` y romper la ligadura. La preferencia global prevalece sobre el valor predeterminado de la extensión. Añade esta excepción a tus ajustes de VS Code:
-
-```json
-"[meeko]": {
-  "editor.bracketPairColorization.enabled": false
-}
-```
-
-Esto quita los colores de pares de corchetes sólo en `.meeko`; el emparejamiento y la edición vinculada de etiquetas siguen disponibles.
-
 Cambiar un ajuste `meeko.languageServer.*` reinicia el servidor. Los ajustes `meeko.format.*` se leen en cada formateo y no requieren reinicio.
 
 Los colores de las zonas se pueden cambiar en `workbench.colorCustomizations`:

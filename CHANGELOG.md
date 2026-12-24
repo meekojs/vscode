@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - Los bloques de código `meeko` de un Markdown (con ``` o ~~~) se colorean como un archivo `.meeko`.
+- El `<` de `<script>`, `<template>` y `<style>` ya no se marca en rojo como corchete sin pareja, ni en Markdown ni en un `.meeko` con el color de pares de corchetes activado, donde tampoco cambia ya el color del `>` de `=>`.
 
 ## [2.3.1] - 2026-12-23
 
