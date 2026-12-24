@@ -1,8 +1,9 @@
-import type { DocumentFormattingParams, ErrorHandler, LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node'
+import type { DocumentFormattingParams, ErrorHandler, LanguageClient, LanguageClientOptions, MessageSignature, ServerCapabilities, ServerOptions, TextEdit } from 'vscode-languageclient/node'
 
 import * as vscode from 'vscode'
-import { CloseAction, DocumentFormattingRequest, ErrorAction, State, Trace, TransportKind } from 'vscode-languageclient/node'
+import { CloseAction, DocumentFormattingRequest, DocumentRangeFormattingRequest, ErrorAction, State, Trace, TransportKind } from 'vscode-languageclient/node'
 
+import type { MeekoFeature } from './announced-features'
 import type { PlannedClient } from './client-plan'
 import type { ResolvedLanguageServer } from './server-resolution'
 import type { ServerState } from './server-status'
@@ -12,6 +13,7 @@ import { Debouncer } from '../shared/debouncer'
 import { t } from '../shared/l10n'
 import { meekoLanguageId, meekoSettings } from '../shared/meeko'
 import { errorMessage } from '../shared/values'
+import { announces } from './announced-features'
 import { clientMiddleware } from './client-middleware'
 import { freeSlot, globalKey, planClients, reconcileClients } from './client-plan'
 import { compileCacheFolder, removeStaleCompileCaches } from './compile-cache'
@@ -45,6 +47,16 @@ const startTimeout = 30_000
  */
 const idleGlobalDelay = 2_000
 
+/** Los documentos que atiende un servidor en marcha. */
+export interface ServerScope {
+	/** Clave del cliente: la URI de su carpeta, o la global. */
+	readonly key: string
+	/** `undefined` en el cliente global. */
+	readonly folder: vscode.WorkspaceFolder | undefined
+	/** Los `.meeko` del cliente. */
+	readonly components: readonly vscode.DocumentFilter[]
+}
+
 /** Un cliente que existe para una carpeta; los `failed` se conservan para que un refresco no los reintente. */
 interface ClientEntry {
 	readonly key: string
@@ -57,8 +69,9 @@ interface ClientEntry {
 	state: ServerState['state']
 	error: string | undefined
 	client: MeekoLanguageClient | undefined
+	readonly folder: vscode.WorkspaceFolder | undefined
 	/** Documentos que atiende el cliente, antes de que el middleware descarte los de otro cliente. */
-	selector: vscode.DocumentSelector
+	selector: readonly vscode.DocumentFilter[]
 	/** Terminó el primer arranque: desde entonces, una conexión cerrada reinicia el servidor. */
 	started: boolean
 	stopping: boolean
@@ -134,15 +147,38 @@ export class LanguageServers {
 		return this.liveEntry(uri)?.resolution
 	}
 
+	/** El cliente de un documento, si su servidor está en marcha y anuncia `feature`. */
+	announcing(uri: vscode.Uri, feature: MeekoFeature): LanguageClient | undefined {
+		const entry = this.entries.get(ownerOf(uri))
+		return entry?.state === 'running' && announces(entry.client?.initializeResult?.capabilities, feature) ? entry.client : undefined
+	}
+
+	/** Los servidores en marcha cuyas capacidades cumplen `supports`. */
+	scopes(supports: (capabilities: ServerCapabilities) => boolean): ServerScope[] {
+		return [...this.entries.values()].flatMap(({ key, folder, selector, state, client }) => {
+			const capabilities = client?.initializeResult?.capabilities
+			return state === 'running' && capabilities && supports(capabilities) ? [{ key, folder, components: selector }] : []
+		})
+	}
+
 	/**
 	 * Formatea un documento con el servidor de su cliente. Es el único formateador de la extensión:
 	 * los clientes no registran ninguno, véase {@link MeekoLanguageClient}.
 	 */
-	async formattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[] | undefined> {
+	formattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[] | undefined> {
+		return this.format(document, options, token, 'documentFormattingProvider', DocumentFormattingRequest.type, (client, params) => client.sendRequest(DocumentFormattingRequest.type, params, token))
+	}
+
+	/** Formatea un rango de un documento con el servidor de su cliente; también es el único. */
+	rangeFormattingEdits(document: vscode.TextDocument, range: vscode.Range, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[] | undefined> {
+		return this.format(document, options, token, 'documentRangeFormattingProvider', DocumentRangeFormattingRequest.type, (client, params) => client.sendRequest(DocumentRangeFormattingRequest.type, { ...params, range: client.code2ProtocolConverter.asRange(range) }, token))
+	}
+
+	private async format(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken, capability: 'documentFormattingProvider' | 'documentRangeFormattingProvider', type: MessageSignature, send: (client: LanguageClient, params: DocumentFormattingParams) => Promise<TextEdit[] | null>): Promise<vscode.TextEdit[] | undefined> {
 		const entry = this.liveEntry(document.uri)
 		const client = entry?.client
-		// Un documento que el cliente nunca abrió en su servidor, o un servidor sin formateo.
-		if (!entry || !client?.initializeResult?.capabilities.documentFormattingProvider || !vscode.languages.match(entry.selector, document)) return undefined
+		// Un documento que el cliente nunca abrió en su servidor, o un servidor sin ese formateo.
+		if (!entry || !client?.initializeResult?.capabilities[capability] || !vscode.languages.match(entry.selector, document)) return undefined
 		const files = vscode.workspace.getConfiguration('files', document)
 		const fileOptions = Object.fromEntries(
 			['trimTrailingWhitespace', 'trimFinalNewlines', 'insertFinalNewline'].flatMap((name) => {
@@ -155,10 +191,10 @@ export class LanguageServers {
 			options: client.code2ProtocolConverter.asFormattingOptions(options, fileOptions),
 		}
 		try {
-			const edits = await client.sendRequest(DocumentFormattingRequest.type, params, token)
+			const edits = await send(client, params)
 			return token.isCancellationRequested ? undefined : await client.protocol2CodeConverter.asTextEdits(edits, token)
 		} catch (error) {
-			return client.handleFailedRequest(DocumentFormattingRequest.type, token, error, undefined)
+			return client.handleFailedRequest(type, token, error, undefined)
 		}
 	}
 
@@ -253,6 +289,7 @@ export class LanguageServers {
 		const entry: ClientEntry = {
 			key: target.plan.key,
 			name: target.name,
+			folder: target.folder,
 			signature: target.signature,
 			slot: freeSlot([...this.entries.values()].map((other) => other.slot)),
 			resolution: target.resolution,

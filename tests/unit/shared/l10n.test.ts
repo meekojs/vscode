@@ -112,6 +112,7 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'shared/meeko',
 		'shared/values',
 		'features/auto-close/trigger',
+		'features/component-drop/dropped-file',
 		'features/execution-zones/ranges',
 		'features/live-values/bridge-connection',
 		'features/live-values/bridge-protocol',
@@ -119,14 +120,19 @@ test('the pure modules stay free of vscode and translate through src/shared/l10n
 		'features/live-values/dev-files',
 		'features/live-values/model',
 		'features/live-values/workspace',
+		'features/reactivity-dependencies/lines',
 		'features/scaffold/files',
+		'features/script-references/rename-outcome',
+		'language-server/announced-features',
 		'language-server/class-providers',
 		'language-server/client-plan',
 		'language-server/compile-cache',
 		'language-server/css-completion',
 		'language-server/diagnostic-owners',
+		'language-server/owned-files',
 		'language-server/server-resolution',
 		'language-server/server-status',
+		'language-server/unsaved-scripts',
 	]) {
 		assert.doesNotMatch(readFileSync(join(projectRoot, 'src', `${name}.ts`), 'utf8'), /from 'vscode'/, name)
 	}

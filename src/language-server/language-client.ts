@@ -1,17 +1,21 @@
 import type { DynamicFeature, InitializeParams, StaticFeature } from 'vscode-languageclient/node'
 
-import { DocumentFormattingRequest, LanguageClient } from 'vscode-languageclient/node'
+import { DocumentFormattingRequest, DocumentRangeFormattingRequest, LanguageClient } from 'vscode-languageclient/node'
+
+/** Peticiones cuyo único proveedor registra la extensión. */
+const formattingMethods: readonly string[] = [DocumentFormattingRequest.method, DocumentRangeFormattingRequest.method]
 
 /**
- * Un cliente sin formateador de documentos propio: el único es `LanguageServers.formattingEdits`.
- * VS Code ejecuta un formateador por documento y no prueba el siguiente cuando uno no responde
- * nada, y el selector de un cliente también asocia documentos de otro: los de una carpeta anidada
- * en la suya o, en el cliente global, todos los archivos.
+ * Un cliente sin formateadores propios, ni de documento ni de selección: los únicos son
+ * `LanguageServers.formattingEdits` y `LanguageServers.rangeFormattingEdits`. VS Code ejecuta un
+ * formateador por documento y no prueba el siguiente cuando uno no responde nada, y el selector de un
+ * cliente también asocia documentos de otro: los de una carpeta anidada en la suya o, en el cliente
+ * global, todos los archivos.
  */
 export class MeekoLanguageClient extends LanguageClient {
 	override registerFeature(feature: StaticFeature | DynamicFeature<unknown>): void {
 		// La capacidad se sigue anunciando; sólo se omite el proveedor de la capacidad estática.
-		if ('registrationType' in feature && feature.registrationType.method === DocumentFormattingRequest.method) feature.initialize = () => undefined
+		if ('registrationType' in feature && formattingMethods.includes(feature.registrationType.method)) feature.initialize = () => undefined
 		super.registerFeature(feature)
 	}
 

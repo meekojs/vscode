@@ -1,15 +1,19 @@
-import type * as vscode from 'vscode'
 import type { LanguageClient, Middleware } from 'vscode-languageclient/node'
+
+import * as vscode from 'vscode'
 
 import type { ClassProviderInfo } from './class-providers'
 
 import { isMeekoDocument } from '../shared/meeko'
+import { announces } from './announced-features'
 import { classProvidersMethod, classSettingsForServer, requestClassProviders } from './class-providers'
 import { insideStyle, withoutCssCompletion } from './css-completion'
 import { ownerOf } from './document-owner'
 import { ownedDocuments } from './owned-documents'
+import { ownedFiles } from './owned-files'
 import { referenceLens } from './reference-lens'
 import { extensionActive } from './server-settings'
+import { unsavedScripts, withUnsavedScripts } from './unsaved-scripts'
 
 /** Lo que el middleware necesita saber de su cliente. */
 export interface MiddlewareOwner {
@@ -31,11 +35,21 @@ function classProviders(client: LanguageClient | undefined, uri: string | undefi
 	return requestClassProviders(() => client.sendRequest(classProvidersMethod, uri === undefined ? null : { textDocument: { uri } }))
 }
 
+/** Los scripts sin guardar de todas las carpetas: los de una pueden importar de otra. */
+function openScripts() {
+	return unsavedScripts(vscode.workspace.textDocuments, (document) => vscode.workspace.getWorkspaceFolder(document.uri) !== undefined)
+}
+
 /** Limita un cliente a sus documentos y adapta los ajustes, el completado y las lentes de su servidor. */
 export function clientMiddleware(owner: MiddlewareOwner): Middleware {
 	const owns = (uri: vscode.Uri): boolean => ownerOf(uri) === owner.key
 	return {
 		...ownedDocuments(owns),
+		// El servidor sólo tiene abiertos los `.meeko` y lee del disco los `.ts` que ellos usan.
+		sendRequest: (type, params, token, next) => {
+			const announced = announces(owner.client()?.initializeResult?.capabilities, 'scriptRename')
+			return next(type, announced ? withUnsavedScripts(typeof type === 'string' ? type : type.method, params, openScripts) : params, token)
+		},
 		// Un servidor también informa de archivos que no abrió; los de otra carpeta tienen su propio servidor,
 		// y los de fuera de toda carpeta los muestra un cliente a la vez.
 		handleDiagnostics: (uri, diagnostics, next) => {
@@ -47,6 +61,7 @@ export function clientMiddleware(owner: MiddlewareOwner): Middleware {
 		// los archivos de otras carpetas: una carpeta externa resuelve importaciones hacia una anidada y
 		// viceversa, así que descartarlos dejaría programas obsoletos.
 		workspace: {
+			...ownedFiles(owns),
 			configuration: async (params, token, next) => {
 				const values = await next(params, token)
 				if (!Array.isArray(values)) return values

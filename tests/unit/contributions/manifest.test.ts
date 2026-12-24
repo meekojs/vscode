@@ -97,6 +97,17 @@ test('execution zones have a setting, theme colors and gutter icons', () => {
 	}
 })
 
+test('reactive dependencies are off by default and have two opaque colors in every theme', () => {
+	const setting = manifest.contributes.configuration.properties['meeko.editor.reactivityDependencies']
+	assert.deepEqual([setting?.type, setting?.default], ['boolean', false])
+	const [dependency, dependent] = ['dependency', 'dependent'].map((kind) => manifest.contributes.colors.find((entry) => entry.id === `meeko.reactivity.${kind}Border`)?.defaults)
+	assert.ok(dependency && dependent)
+	for (const theme of ['dark', 'light', 'highContrast', 'highContrastLight']) {
+		for (const color of [dependency[theme], dependent[theme]]) assert.match(color ?? '', /^#[0-9A-F]{6}$/, theme)
+		assert.notEqual(dependency[theme], dependent[theme], theme)
+	}
+})
+
 test('Tailwind defaults support Meeko attributes without changing user settings', () => {
 	assert.deepEqual(manifest.contributes.configurationDefaults['tailwindCSS.includeLanguages'], { meeko: 'html' })
 	// Every key: a language default replaces the whole object, and attribute names are "other".

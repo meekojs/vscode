@@ -1,8 +1,9 @@
-// Ejecuta una suite de host en un VS Code real. Uso: node tests/host/run.ts <css|language|snippets|untrusted|virtual>
+// Ejecuta una suite de host en un VS Code real. Uso: node tests/host/run.ts <contract|css|language|snippets|untrusted|virtual>
 // `MEEKO_HOST_VSCODE` elige el VS Code; sin él se usa la instalación habitual de Windows o la versión estable que
 // descarga `@vscode/test-electron` en `.vscode-test/`. `MEEKO_HOST_EXTENSION` prueba un VSIX extraído en vez del
 // repositorio. La suite `language` necesita el entorno que prepara `isolated.ts`.
 import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { childEnv, run, runMain, shortTemporaryBase, StepError, withTemporaryDirectory } from '../../scripts/lib/process.ts'
@@ -39,7 +40,30 @@ function required(name: string): string {
 	return value
 }
 
+/** Una carpeta cuyo `@meekojs/meeko` es `contract-server.cjs`, que anuncia sus funciones según `version`. */
+function contractFolder(folder: string, version: string): Record<string, string> {
+	return {
+		[`${folder}/package.json`]: '{"private":true,"type":"module"}\n',
+		[`${folder}/shared.ts`]: 'export const shared = 1\nexport const copy = shared\n',
+		[`${folder}/Card.meeko`]: '<script lang="ts">\nconst a = shared\nconst b = a\n</script>\n<template>{b}</template>\n',
+		[`${folder}/node_modules/@meekojs/meeko/package.json`]: JSON.stringify({ name: '@meekojs/meeko', version, bin: { 'meeko-language-server': './dist/language-server/main.js' } }),
+		[`${folder}/node_modules/@meekojs/meeko/dist/language-server/main.js`]: readFileSync(join(import.meta.dirname, 'contract-server.cjs'), 'utf8'),
+	}
+}
+
 const suites: Readonly<Record<string, Suite>> = {
+	contract: {
+		entry: 'contract.cjs',
+		prepare(root) {
+			const workspace = writeFiles(join(root, 'workspace'), {
+				...contractFolder('site', '99.0.0'),
+				...contractFolder('site/nested', '99.0.0'),
+				...contractFolder('old', '2.8.0'),
+				'all.code-workspace': JSON.stringify({ folders: [{ path: 'site' }, { path: 'site/nested' }, { path: 'old' }] }),
+			})
+			return { workspace: join(workspace, 'all.code-workspace') }
+		},
+	},
 	css: {
 		entry: 'css.cjs',
 		prepare(root) {

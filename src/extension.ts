@@ -2,13 +2,19 @@ import * as vscode from 'vscode'
 
 import type { MeekoExtensionApi } from './api'
 import type { ExecutionZoneItem } from './features/execution-zones/ranges'
+import type { MeekoFeature } from './language-server/announced-features'
+import type { ServerScope } from './language-server/language-servers'
 
 import { setupHotReload } from './dev/hot-reload'
 import { registerAutoClosingTags } from './features/auto-close/auto-close'
+import { registerComponentDrop } from './features/component-drop/provider'
 import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
 import { registerLiveValues } from './features/live-values/controller'
+import { ReactivityDecorations } from './features/reactivity-dependencies/decorations'
 import { registerScaffoldCommands } from './features/scaffold/commands'
+import { registerScriptReferences, registerScriptRename, scriptSelector } from './features/script-references/providers'
 import { registerSnippetCompletion } from './features/snippets/completion'
+import { AnnouncedProvider, announces } from './language-server/announced-features'
 import { LanguageServers } from './language-server/language-servers'
 import { restartCommand, showOutputCommand } from './language-server/server-status'
 import { registerServerStatus } from './language-server/status-item'
@@ -17,6 +23,27 @@ import { meekoLanguageId, meekoSettings } from './shared/meeko'
 
 let zones: ExecutionZoneDecorations | undefined
 let servers: LanguageServers | undefined
+
+/** Proveedores que dependen de lo que anuncian los servidores en marcha, y que sólo entonces se registran. */
+function announcedProviders(current: LanguageServers): AnnouncedProvider<ServerScope>[] {
+	const clientFor = (feature: MeekoFeature) => (uri: vscode.Uri) => current.announcing(uri, feature)
+	const scopes = (feature: MeekoFeature) => (): ServerScope[] => current.scopes((capabilities) => announces(capabilities, feature))
+	const components = (announced: readonly ServerScope[]): vscode.DocumentFilter[] => announced.flatMap((scope) => scope.components)
+	const scripts = (announced: readonly ServerScope[]): vscode.DocumentFilter[] => scriptSelector(announced.flatMap(({ folder }) => folder ?? []))
+	return [
+		new AnnouncedProvider(scopes('scriptReferences'), (announced) => registerScriptReferences(scripts(announced), clientFor('scriptReferences'))),
+		new AnnouncedProvider(scopes('scriptRename'), (announced) => registerScriptRename(scripts(announced), clientFor('scriptRename'))),
+		new AnnouncedProvider(scopes('componentDrop'), (announced) => registerComponentDrop(components(announced), clientFor('componentDrop'))),
+		// Uno para todos los `.meeko`, como el de documento. Registrado, VS Code ofrece «Dar formato a la selección».
+		new AnnouncedProvider(
+			() => current.scopes((capabilities) => Boolean(capabilities.documentRangeFormattingProvider)),
+			(announced) =>
+				vscode.languages.registerDocumentRangeFormattingEditProvider(components(announced), {
+					provideDocumentRangeFormattingEdits: (document, range, options, token) => current.rangeFormattingEdits(document, range, options, token),
+				}),
+		),
+	]
+}
 
 /**
  * Registra las funciones de la extensión y arranca los servidores de lenguaje, donde vive la lógica
@@ -31,15 +58,21 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 	const output = vscode.window.createOutputChannel('Meeko', { log: true })
 	context.subscriptions.push(output)
 	const current = new LanguageServers(context, output, (settled) => {
+		for (const provider of announced) provider.update()
+		void reactivity.refresh()
 		if (settled) zones?.refreshVisible()
 		status.update()
 	})
 	servers = current
+	const announced = announcedProviders(current)
+	const reactivity = new ReactivityDecorations((uri) => current.announcing(uri, 'reactivityDependencies'))
 	const status = registerServerStatus((uri) => current.stateFor(uri))
 	const refresh = (force = false): Promise<void> => current.refresh(force).catch((error: unknown) => output.error(`No se pudo reiniciar Meeko: ${String(error)}`))
 	// Nada de lo siguiente necesita un servidor en marcha: si uno no arranca, todo ello sigue funcionando.
 	context.subscriptions.push(
 		status,
+		...announced,
+		reactivity,
 		registerSnippetCompletion(),
 		registerAutoClosingTags((uri) => servers?.clientFor(uri)),
 		registerScaffoldCommands(),
@@ -77,6 +110,7 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 			return status.current()
 		},
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
+		reactivityDependencies: (uri) => reactivity.shown(uri),
 		live: registerLiveValues(context, output),
 	}
 }

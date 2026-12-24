@@ -73,6 +73,26 @@
 					"highContrast": "#00000000",
 					"highContrastLight": "#00000000"
 				}
+			},
+			{
+				"id": "meeko.reactivity.dependencyBorder",
+				"description": "%color.reactivity.dependencyBorder.description%",
+				"defaults": {
+					"dark": "#4DAAFC",
+					"light": "#0969DA",
+					"highContrast": "#75BEFF",
+					"highContrastLight": "#0F4A85"
+				}
+			},
+			{
+				"id": "meeko.reactivity.dependentBorder",
+				"description": "%color.reactivity.dependentBorder.description%",
+				"defaults": {
+					"dark": "#F0883E",
+					"light": "#BC4C00",
+					"highContrast": "#FFB570",
+					"highContrastLight": "#8A3800"
+				}
 			}
 		],
 		"commands": [
@@ -179,6 +199,12 @@
 					"default": true,
 					"scope": "resource",
 					"description": "%config.editor.executionZones.description%"
+				},
+				"meeko.editor.reactivityDependencies": {
+					"type": "boolean",
+					"default": false,
+					"scope": "resource",
+					"description": "%config.editor.reactivityDependencies.description%"
 				},
 				"meeko.autoClosingTags": {
 					"type": "boolean",
@@ -421,7 +447,7 @@
 		"jiti": "2.7.0",
 		"prettier-plugin-packagejson": "3.1.0",
 		"tsx": "^4.23.15",
-		"vscode-languageclient": "11.0.0",
+		"vscode-languageclient": "12.0.0",
 		"vscode-oniguruma": "2.0.1",
 		"vscode-textmate": "9.3.2"
 	},

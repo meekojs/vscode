@@ -6,8 +6,6 @@ minimumReleaseAgeExclude:
   - '@meekojs/eslint-plugin@1.18.0'
   - '@meekojs/prettier-plugin@1.18.0'
 
-# Dependencias que aún piden `minimatch` 10, sin versión corregida. `typescript-eslint` pide la 11 desde la 8.73 (la 8.72 la
-# fija `@meekojs/eslint-plugin`) y `vscode-languageclient`, desde la 12.
+# `typescript-eslint` pide `minimatch` 10, sin versión corregida, hasta la 8.73, y `@meekojs/eslint-plugin` fija la 8.72.
 overrides:
   '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
-  'vscode-languageclient>minimatch': ^11.0.10

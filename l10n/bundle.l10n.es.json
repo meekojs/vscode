@@ -52,5 +52,8 @@
 	"Meeko: could not edit {0}: {1}": "Meeko: no se pudo editar {0}: {1}",
 	"Meeko live is disabled (meeko.live.enabled) or the workspace is not trusted.": "Meeko live está desactivado (meeko.live.enabled) o el workspace no es de confianza.",
 	"Meeko live is not connected": "Meeko live no está conectado",
-	"The request timed out": "Tiempo de espera agotado"
+	"The request timed out": "Tiempo de espera agotado",
+	"Insert Component": "Insertar componente",
+	"The reactive value at the cursor depends on this line.": "El valor reactivo del cursor depende de esta línea.",
+	"This line depends on the reactive value at the cursor.": "Esta línea depende del valor reactivo del cursor."
 }

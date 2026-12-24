@@ -13,9 +13,12 @@ src/
   language-server/    Un cliente por carpeta: elección del servidor, arranque, middleware y estado
   features/           Una carpeta por función
     auto-close/         Cierre de etiquetas
+    component-drop/     Soltar un .meeko en la plantilla
     execution-zones/    Zonas de servidor, compartidas y de navegador
     live-values/        Valores en vivo de meeko dev
+    reactivity-dependencies/ Líneas relacionadas con el valor reactivo del cursor
     scaffold/           Comandos «Meeko: nuevo…»
+    script-references/  Referencias y renombrado desde un .ts
     snippets/           Fragmentos según el bloque
   shared/             Utilidades sin vscode: traducción, esperas, conversión de valores
   dev/                Recarga de la ventana de desarrollo
@@ -32,6 +35,24 @@ Reglas de dependencias:
 - `shared/` no importa nada de las demás carpetas ni de `vscode`.
 - Una función de `features/` no importa otra; lo común va a `shared/`.
 - La lógica que se puede probar sin editor vive en módulos que no importan `vscode` (`ranges.ts`, `model.ts`, `client-plan.ts`…). La lista está en `tests/unit/shared/l10n.test.ts`, que lo comprueba.
+
+## Funciones que anuncia el servidor
+
+El servidor declara en `capabilities.experimental.meeko` qué peticiones propias admite. Una función nueva sólo le pregunta si la anuncia (`LanguageServers.announcing`), y sus proveedores se registran con `AnnouncedProvider`, es decir, sólo mientras un servidor en marcha la anuncia. Así, un proyecto con un Meeko anterior no nota nada.
+
+| Función anunciada        | Qué hace en el editor                                | Módulo                              |
+| ------------------------ | ---------------------------------------------------- | ----------------------------------- |
+| `scriptReferences`       | Referencias desde un `.ts` o `.js`                   | `features/script-references/`       |
+| `scriptRename`           | Renombrado desde un `.ts` o `.js`, y `documents`     | `features/script-references/`       |
+| `componentDrop`          | Soltar un `.meeko` en la plantilla                   | `features/component-drop/`          |
+| `reactivityDependencies` | Líneas relacionadas con el valor reactivo del cursor | `features/reactivity-dependencies/` |
+
+Ninguna existe hasta un Meeko posterior a la 2.8.0. Tampoco estas, que son del protocolo estándar y registra `vscode-languageclient` si el servidor las declara: extraer a un componente, organizar, ordenar y quitar imports (acciones de código), resaltar usos, ir al tipo y a la implementación, ampliar la selección y actualizar imports al mover archivos. El formato de la selección también es estándar, pero lo registra la extensión (véase abajo).
+
+- **Orden del renombrado.** VS Code pregunta por orden de puntuación del selector y, a igualdad, deja para el final los proveedores de las extensiones integradas, como la de TypeScript; después va primero el último registrado (`languageFeatureRegistry.ts`). Empieza a pedir las ediciones por el proveedor que respondió a `prepareRename`: por eso el nuestro lo implementa y devuelve lo que responde TypeScript.
+- **Un formateador por documento.** Los clientes no registran formateadores, ni de documento ni de selección: los globs de una carpeta incluyen los archivos de otra anidada, y VS Code ejecuta uno solo.
+- **Un dueño por archivo.** `owned-documents.ts` filtra las peticiones sobre documentos, y `owned-files.ts`, los eventos de archivos creados, movidos o borrados.
+- **Scripts sin guardar.** El servidor sólo tiene abiertos los `.meeko`. El middleware añade en `documents` el texto de los `.ts` y `.js` sin guardar a las peticiones que los leen, si el servidor anuncia `scriptRename`.
 
 ## Trabajo diario
 
@@ -105,13 +126,14 @@ Abren un VS Code real. En Linux sin escritorio, antepón `xvfb-run -a`.
 pnpm run test:host css
 ```
 
-| Suite       | Qué comprueba                                                                |
-| ----------- | ---------------------------------------------------------------------------- |
-| `css`       | Variables CSS y ausencia de completado CSS                                   |
-| `language`  | Funciones del lenguaje y valores en vivo; sólo mediante `test:host:isolated` |
-| `snippets`  | Fragmentos en cada bloque, junto a los del usuario                           |
-| `untrusted` | Modo restringido: nunca se ejecuta el servidor del proyecto                  |
-| `virtual`   | Documentos que no están en disco                                             |
+| Suite       | Qué comprueba                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `contract`  | Peticiones a un servidor simulado que anuncia sus funciones, y a otro que no, junto al TypeScript de VS Code |
+| `css`       | Variables CSS y ausencia de completado CSS                                                                   |
+| `language`  | Funciones del lenguaje y valores en vivo; sólo mediante `test:host:isolated`                                 |
+| `snippets`  | Fragmentos en cada bloque, junto a los del usuario                                                           |
+| `untrusted` | Modo restringido: nunca se ejecuta el servidor del proyecto                                                  |
+| `virtual`   | Documentos que no están en disco                                                                             |
 
 Las suites prueban el repositorio, así que necesitan un `pnpm run build` previo. `test:host:isolated` prueba el VSIX que generó `package:vsix`: lo extrae, instala `@meekojs/meeko` en un proyecto temporal y ejecuta `language` y `snippets`. Es lo que ejecuta la CI en Windows, Linux y macOS.
 
