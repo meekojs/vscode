@@ -62,6 +62,7 @@ El servidor de lenguaje entiende la reactividad, los componentes y la estructura
 - **Variables CSS.** Completa propiedades `--nombre` y referencias `var(--nombre)` en `<style>`, `style="…"` y cadenas de `bind:style`, con el valor declarado y su origen. El hover muestra sus declaraciones, incluidos temas y registros `@property`; ir a definición abre el CSS original cuando está disponible y usa la hoja procesada como respaldo. Comparte las fuentes y la caché de las clases, respeta los estilos `scoped` de otros componentes y sigue cambios sin guardar y CSS importado. No deduce el valor efectivo de la cascada ni marca una variable desconocida como error. Funciona sin ejecutar configuración ni plugins de CSS en workspaces restringidos.
 - **Diagnósticos de dónde se usa cada API.** `MEEK108` marca una API de servidor en el `<script>` o la plantilla (o una macro del componente en `<script server>`), `MEEK109` avisa de `definePage` o de un import de servidor que ahí no tiene efecto, y `MEEK107` avisa de un `html="..."` sin `trustHtml`. El completado del `<script>` y de la plantilla no ofrece APIs de servidor.
 - **Componentes genéricos.** La gramática resalta el atributo `generic` del `<script>` como una lista de parámetros de tipo de TypeScript.
+- **Markdown.** Los bloques de código `meeko` (con ``` o ~~~) se colorean como un archivo `.meeko`.
 - **Acciones rápidas.** Añadir `each:key` a una lista y mover el sidecar `x.route.ts` de una página a un bloque `<script server>`.
 - **Desde un `.ts`.** «Buscar todas las referencias» añade los usos en `.meeko` a los de TypeScript, y «Cambiar nombre de símbolo» reescribe a la vez los `.ts` y los `.meeko`, también con cambios sin guardar. Si algún `.meeko` no se puede renombrar con seguridad, no cambia nada y un mensaje lo explica.¹
 - **Mover o renombrar archivos.** Al mover un `.meeko`, un `.ts` o una carpeta en el explorador se actualizan los imports de los `.meeko`.¹
@@ -124,16 +125,6 @@ En un workspace no confiable la extensión nunca ejecuta código del proyecto: u
 | `meeko.live.enabled`                   | `true`      | Conecta con `meeko dev` para mostrar y editar los valores en vivo de las señales. Sólo en workspaces de confianza y con un servidor de desarrollo en loopback.                                                                                                                            |
 | `meeko.live.inlineValues`              | `true`      | Muestra el valor en vivo al final de la línea de cada señal. Con `false`, el valor sigue en el hover.                                                                                                                                                                                     |
 | `meeko.trace.server`                   | `off`       | Activa el trace de cada servidor (`messages` o `verbose`). Para ver los mensajes, cambia el nivel del canal **Meeko** a **Trace**.                                                                                                                                                        |
-
-Si usas Fira Code y has activado `editor.bracketPairColorization.enabled: true` explícitamente, VS Code puede colorear por separado el `>` de `=>` dentro del TypeScript de un `.meeko` y romper la ligadura. La preferencia global prevalece sobre el valor predeterminado de la extensión. Añade esta excepción a tus ajustes de VS Code:
-
-```json
-"[meeko]": {
-  "editor.bracketPairColorization.enabled": false
-}
-```
-
-Esto quita los colores de pares de corchetes sólo en `.meeko`; el emparejamiento y la edición vinculada de etiquetas siguen disponibles.
 
 Cambiar un ajuste `meeko.languageServer.*` reinicia el servidor. Los ajustes `meeko.format.*` se leen en cada formateo y no requieren reinicio.
 
