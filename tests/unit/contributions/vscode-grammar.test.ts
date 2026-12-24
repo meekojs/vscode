@@ -3,13 +3,14 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { loadMeekoGrammar, readGrammar, tokenize } from '../../support/grammar.ts'
+import { loadMarkdownGrammar, loadMeekoGrammar, readGrammar, tokenize } from '../../support/grammar.ts'
 
 /** Gramáticas de VS Code que incluye la de Meeko, relativas a su carpeta `extensions`. */
 const installedGrammars: Readonly<Record<string, string>> = {
 	'source.ts': 'typescript-basics/syntaxes/TypeScript.tmLanguage.json',
 	'text.html.basic': 'html/syntaxes/html.tmLanguage.json',
 	'source.css': 'css/syntaxes/css.tmLanguage.json',
+	'text.html.markdown': 'markdown-basics/syntaxes/markdown.tmLanguage.json',
 }
 
 /** Installed Code builds can keep their resources under a versioned directory. */
@@ -35,11 +36,11 @@ function editorRoot(): string | undefined {
 }
 
 const app = editorRoot()
-const loadInstalledGrammar = () =>
-	loadMeekoGrammar((scope) => {
-		const path = installedGrammars[scope]
-		return path ? readGrammar(join(app!, 'extensions', path)) : undefined
-	})
+const installedGrammar = (scope: string) => {
+	const path = installedGrammars[scope]
+	return path ? readGrammar(join(app!, 'extensions', path)) : undefined
+}
+const loadInstalledGrammar = () => loadMeekoGrammar(installedGrammar)
 
 test('the installed VS Code grammar keeps arrows and nested template expressions in TypeScript', { skip: !app }, async () => {
 	const grammar = await loadInstalledGrammar()
@@ -118,3 +119,19 @@ for (const [name, lines] of Object.entries({
 		assert.ok(!scopesOf('after').includes('meta.embedded.inline.typescript'), JSON.stringify(scopesOf('after')))
 	})
 }
+
+test('in the installed Markdown grammar an unfinished meeko block ends at its fence', { skip: !app }, async () => {
+	const grammar = await loadMarkdownGrammar(installedGrammar)
+	const lines = ['- item', '', '  ```meeko {2} title="x"', '  <script lang="ts">', '  const a = `open', '  ```', '', '~~~meeko', '<template>', '<div class="open', '~~~', '', '# Title']
+	const tokens = tokenize(grammar, lines)
+	assert.ok(
+		tokens.some((token) => token.line === 4 && token.text === 'const' && token.scopes.includes('meta.embedded.block.typescript')),
+		'TypeScript inside a list item',
+	)
+	assert.ok(
+		tokens.some((token) => token.line === 9 && token.text === 'div' && token.scopes.includes('entity.name.tag.html')),
+		'template markup',
+	)
+	const title = tokens.filter((token) => token.line === 12)
+	assert.ok(title.length > 0 && title.every((token) => token.scopes.includes('markup.heading.markdown') && !token.scopes.includes('markup.fenced_code.block.markdown')), 'Markdown after the blocks')
+})

@@ -1,5 +1,10 @@
 # Cambios de Meeko Language
 
+## Sin publicar
+
+- Los bloques de código `meeko` de un Markdown (con ``` o ~~~) se colorean como un archivo `.meeko`.
+- El `<` de `<script>`, `<template>` y `<style>` ya no se marca en rojo como corchete sin pareja, ni en Markdown ni en un `.meeko` con el color de pares de corchetes activado, donde tampoco cambia ya el color del `>` de `=>`.
+
 ## [2.3.1] - 2026-12-23
 
 - En Linux, los valores en vivo se conectan también la primera vez que se ejecuta `meeko dev` en un proyecto con VS Code abierto. Antes la extensión podía quedarse en «disconnected» hasta recargar la ventana, porque VS Code no siempre vigila una carpeta recién creada ([meeko#767](https://github.com/meekojs/meeko/issues/767)).

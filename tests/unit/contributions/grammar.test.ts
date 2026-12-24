@@ -439,3 +439,23 @@ test('reactive declarations and writes of .value get the colors of their semanti
 	const semantic = new Set(Object.values(manifest.contributes.semanticTokenScopes[0]!.scopes).flat())
 	for (const scope of ['support.class.component.signal.meeko', 'entity.name.function.computed.meeko', 'entity.name.type.resource.meeko', 'keyword.control.write.meeko']) assert.ok(semantic.has(scope), scope)
 })
+
+test('the tags of the three sections have the punctuation that VS Code leaves out of bracket matching', async () => {
+	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
+	const tokens = tokenize(grammar, ['<script lang="ts">', '</script>', '<template>', '</template>', '<style scoped>', '</style>'])
+	const punctuation = tokens.filter((token) => ['<', '</', '>'].includes(token.text))
+	assert.deepEqual(
+		punctuation.map((token) => [token.line, token.text, token.scopes.some((scope) => scope.startsWith('punctuation.definition.tag.'))]),
+		[0, 2, 4].flatMap((line) => [
+			[line, '<', true],
+			[line, '>', true],
+			[line + 1, '</', true],
+			[line + 1, '>', true],
+		]),
+	)
+	// The grammar of Markdown is the one that decides there: both ends of an opening tag are HTML, which has no <> brackets.
+	for (const token of punctuation.filter((token) => token.line % 2 === 0)) assert.ok(token.scopes.includes('meta.embedded.block.html'), `${token.text} of line ${token.line}`)
+	const manifest = readJson<{ contributes: { grammars: Array<{ scopeName: string; unbalancedBracketScopes?: string[] }> } }>(join(projectRoot, 'package.json'))
+	const unbalanced = manifest.contributes.grammars.find((entry) => entry.scopeName === 'source.meeko')?.unbalancedBracketScopes
+	for (const scope of ['punctuation.definition.tag', 'storage.type.function.arrow', 'keyword.operator.relational', 'keyword.operator.bitwise.shift']) assert.ok(unbalanced?.includes(scope), scope)
+})

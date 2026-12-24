@@ -233,7 +233,35 @@
 					"meta.embedded.inline.typescript": "typescript",
 					"meta.embedded.block.html": "html",
 					"meta.embedded.block.css": "css"
+				},
+				"unbalancedBracketScopes": [
+					"keyword.operator.relational",
+					"storage.type.function.arrow",
+					"keyword.operator.bitwise.shift",
+					"keyword.operator.assignment.compound.bitwise",
+					"punctuation.definition.tag"
+				]
+			},
+			{
+				"scopeName": "markdown.meeko.codeblock",
+				"path": "./syntaxes/markdown-meeko.json",
+				"injectTo": [
+					"text.html.markdown"
+				],
+				"embeddedLanguages": {
+					"meta.embedded.block.meeko": "meeko",
+					"meta.embedded.block.typescript": "typescript",
+					"meta.embedded.inline.typescript": "typescript",
+					"meta.embedded.block.html": "html",
+					"meta.embedded.block.css": "css"
 				}
+			},
+			{
+				"scopeName": "markdown.meeko.reactive",
+				"path": "./syntaxes/markdown-meeko-reactive.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
 			}
 		],
 		"languages": [
