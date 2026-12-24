@@ -26,7 +26,7 @@ exports.run = async function run() {
 	await api.ready
 	assert.ok(existsSync(path.join(extension.extensionPath, 'dist', 'server.js')), 'El servidor incluido debe estar empaquetado')
 	assert.equal(api?.server?.source, 'workspace', `Con confianza se usa el servidor de @meekojs/meeko del proyecto: ${JSON.stringify(api?.server)}`)
-	assert.match(api.server.module, /node_modules[\\/]@meekojs[\\/]meeko[\\/]dist[\\/]language-server[\\/]main\.js$/)
+	assert.match(api.server.module, /node_modules[\\/]@meekojs[\\/]meeko[\\/]bin[\\/]meeko-language-server\.js$/)
 	const secondaryUri = vscode.Uri.file(path.join(process.env.MEEKO_HOST_SECONDARY, 'Secondary.meeko'))
 	assert.equal(api.serverFor(uri)?.source, 'workspace')
 	assert.equal(api.serverFor(secondaryUri)?.source, 'bundled', 'Cada carpeta elige su propio servidor')
