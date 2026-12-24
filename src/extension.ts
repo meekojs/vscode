@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 
 import type { MeekoExtensionApi } from './api'
 import type { ExecutionZoneItem } from './features/execution-zones/ranges'
+import type { MeekoFeature } from './language-server/announced-features'
 import type { ServerScope } from './language-server/language-servers'
 
 import { setupHotReload } from './dev/hot-reload'
@@ -9,8 +10,9 @@ import { registerAutoClosingTags } from './features/auto-close/auto-close'
 import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
 import { registerLiveValues } from './features/live-values/controller'
 import { registerScaffoldCommands } from './features/scaffold/commands'
+import { registerScriptReferences, registerScriptRename, scriptSelector } from './features/script-references/providers'
 import { registerSnippetCompletion } from './features/snippets/completion'
-import { AnnouncedProvider } from './language-server/announced-features'
+import { AnnouncedProvider, announces } from './language-server/announced-features'
 import { LanguageServers } from './language-server/language-servers'
 import { restartCommand, showOutputCommand } from './language-server/server-status'
 import { registerServerStatus } from './language-server/status-item'
@@ -22,8 +24,13 @@ let servers: LanguageServers | undefined
 
 /** Proveedores que dependen de lo que anuncian los servidores en marcha, y que sólo entonces se registran. */
 function announcedProviders(current: LanguageServers): AnnouncedProvider<ServerScope>[] {
+	const clientFor = (feature: MeekoFeature) => (uri: vscode.Uri) => current.announcing(uri, feature)
+	const scopes = (feature: MeekoFeature) => (): ServerScope[] => current.scopes((capabilities) => announces(capabilities, feature))
 	const components = (announced: readonly ServerScope[]): vscode.DocumentFilter[] => announced.flatMap((scope) => scope.components)
+	const scripts = (announced: readonly ServerScope[]): vscode.DocumentFilter[] => scriptSelector(announced.flatMap(({ folder }) => folder ?? []))
 	return [
+		new AnnouncedProvider(scopes('scriptReferences'), (announced) => registerScriptReferences(scripts(announced), clientFor('scriptReferences'))),
+		new AnnouncedProvider(scopes('scriptRename'), (announced) => registerScriptRename(scripts(announced), clientFor('scriptRename'))),
 		// Uno para todos los `.meeko`, como el de documento. Registrado, VS Code ofrece «Dar formato a la selección».
 		new AnnouncedProvider(
 			() => current.scopes((capabilities) => Boolean(capabilities.documentRangeFormattingProvider)),
