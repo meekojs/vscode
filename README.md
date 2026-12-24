@@ -28,7 +28,7 @@ Escribe un prefijo y elige el fragmento en el completado. `Tab` recorre los camp
 | `meffect`        | `<script>`                           | Efecto reactivo con `effect`                                               |
 | `mmounted`       | `<script>`                           | Temporizador de navegador con `onCleanup` dentro de `onMounted`            |
 | `mref`           | `<script>`                           | `useElementRef` y comentario con el `ref:` que debes añadir a la plantilla |
-| `mif`            | `<template>`                         | Elemento con `if:when`                                                     |
+| `mif`            | `<template>`                         | Elemento con `if`                                                          |
 | `meach`          | `<template>`                         | Lista con `each:of`, `each:as` y `each:key`                                |
 | `mrender`        | `<template>`                         | `<render>` con `snippet` y `args`                                          |
 | `msnippet`       | Dentro de una etiqueta de componente | `<snippet>` con `name` y `params`                                          |
