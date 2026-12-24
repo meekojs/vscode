@@ -1,5 +1,16 @@
 # Cambios de Meeko Language
 
+## Sin publicar
+
+Todo lo siguiente, salvo la última línea, necesita un servidor de lenguaje posterior a `@meekojs/meeko` 2.8.0: la extensión sólo pide lo que el servidor anuncia. Con un servidor anterior, el editor funciona igual que en la 2.3.1.
+
+- Las referencias pedidas desde un `.ts` o un `.js` incluyen los usos en `.meeko`, y renombrar desde ahí cambia también los `.meeko`, aunque haya scripts sin guardar. Si el servidor no puede hacer el renombrado completo, no se cambia nada y se muestra el motivo.
+- Mover o renombrar un `.meeko`, un `.ts` o una carpeta en el explorador actualiza los imports. Con varias carpetas en el workspace, sólo responde el servidor de la carpeta del archivo.
+- Al soltar un `.meeko` del explorador en la plantilla, con `Mayús` pulsada, se inserta su etiqueta y su import.
+- Nuevo ajuste `meeko.editor.reactivityDependencies`, apagado por defecto: marca las líneas de las que depende el valor reactivo o el `effect` del cursor, con una barra continua, y las que dependen de él, con una de puntos. Sus colores son `meeko.reactivity.dependencyBorder` y `meeko.reactivity.dependentBorder`.
+- «Dar formato a la selección» funciona en los `.meeko`, con un único formateador también en workspaces con carpetas anidadas.
+- El cliente de lenguaje pasa a `vscode-languageclient` 12. La versión anterior, con `minimatch` 11, descartaba los filtros de operaciones con archivos del servidor, así que mover un archivo nunca le habría llegado.
+
 ## [2.3.1] - 2026-12-23
 
 - En Linux, los valores en vivo se conectan también la primera vez que se ejecuta `meeko dev` en un proyecto con VS Code abierto. Antes la extensión podía quedarse en «disconnected» hasta recargar la ventana, porque VS Code no siempre vigila una carpeta recién creada ([meeko#767](https://github.com/meekojs/meeko/issues/767)).

@@ -63,7 +63,13 @@ El servidor de lenguaje entiende la reactividad, los componentes y la estructura
 - **Diagnósticos de dónde se usa cada API.** `MEEK108` marca una API de servidor en el `<script>` o la plantilla (o una macro del componente en `<script server>`), `MEEK109` avisa de `definePage` o de un import de servidor que ahí no tiene efecto, y `MEEK107` avisa de un `html="..."` sin `trustHtml`. El completado del `<script>` y de la plantilla no ofrece APIs de servidor.
 - **Componentes genéricos.** La gramática resalta el atributo `generic` del `<script>` como una lista de parámetros de tipo de TypeScript.
 - **Acciones rápidas.** Añadir `each:key` a una lista y mover el sidecar `x.route.ts` de una página a un bloque `<script server>`.
+- **Desde un `.ts`.** «Buscar todas las referencias» añade los usos en `.meeko` a los de TypeScript, y «Cambiar nombre de símbolo» reescribe a la vez los `.ts` y los `.meeko`, también con cambios sin guardar. Si algún `.meeko` no se puede renombrar con seguridad, no cambia nada y un mensaje lo explica.¹
+- **Mover o renombrar archivos.** Al mover un `.meeko`, un `.ts` o una carpeta en el explorador se actualizan los imports de los `.meeko`.¹
+- **Arrastrar un componente a la plantilla.** Arrastra un `.meeko` desde el explorador y suéltalo con `Mayús` pulsada: se inserta su etiqueta y, si hace falta, su import. Fuera de `<template>`, VS Code inserta la ruta, como siempre.¹
+- **Dependencias reactivas.** Con `meeko.editor.reactivityDependencies`, al poner el cursor en un valor reactivo o en un `effect` se marcan con una barra continua las líneas de las que depende y con una de puntos las que dependen de él.¹
 - **Valores en vivo** de las señales mientras corre `meeko dev` (véase la sección siguiente).
+
+¹ Necesita un servidor de lenguaje posterior a `@meekojs/meeko` 2.8.0, sea el del proyecto o el incluido. Con uno anterior, el editor funciona como hasta ahora.
 
 ## Valores en vivo
 
@@ -114,6 +120,7 @@ En un workspace no confiable la extensión nunca ejecuta código del proyecto: u
 | `meeko.languageServer.warmup`          | `true`      | Prepara al iniciar el programa TypeScript de los proyectos de las pestañas `.meeko` abiertas, para que el primer componente tenga colores y hover sin esperar. Desactívalo para ahorrar memoria.                                                                                          |
 | `meeko.format.indentSections`          | `false`     | Al formatear, indenta un nivel el contenido de cada sección (`<script>`, `<script server>`, `<template>` y `<style>`), como `vueIndentScriptAndStyle` de Prettier más la plantilla. El contenido de `<pre>` y `<textarea>` no cambia. Con `false`, el formato quita esa indentación base. |
 | `meeko.editor.executionZones`          | `true`      | Muestra las zonas de ejecución: una barra en el margen y un color de línea tenue para el código que se ejecuta sólo en el servidor, en ambos lados o sólo en el navegador.                                                                                                                |
+| `meeko.editor.reactivityDependencies`  | `false`     | Con el cursor en un valor reactivo o en un `effect`, marca las líneas de las que depende y las que dependen de él. Necesita un servidor posterior a Meeko 2.8.0.                                                                                                                          |
 | `meeko.live.enabled`                   | `true`      | Conecta con `meeko dev` para mostrar y editar los valores en vivo de las señales. Sólo en workspaces de confianza y con un servidor de desarrollo en loopback.                                                                                                                            |
 | `meeko.live.inlineValues`              | `true`      | Muestra el valor en vivo al final de la línea de cada señal. Con `false`, el valor sigue en el hover.                                                                                                                                                                                     |
 | `meeko.trace.server`                   | `off`       | Activa el trace de cada servidor (`messages` o `verbose`). Para ver los mensajes, cambia el nivel del canal **Meeko** a **Trace**.                                                                                                                                                        |
@@ -130,15 +137,17 @@ Esto quita los colores de pares de corchetes sólo en `.meeko`; el emparejamient
 
 Cambiar un ajuste `meeko.languageServer.*` reinicia el servidor. Los ajustes `meeko.format.*` se leen en cada formateo y no requieren reinicio.
 
-Los colores de las zonas se pueden cambiar en `workbench.colorCustomizations`:
+Los colores de las zonas y de las dependencias reactivas se pueden cambiar en `workbench.colorCustomizations`:
 
-| Color                                   | Por defecto                                      |
-| --------------------------------------- | ------------------------------------------------ |
-| `meeko.executionZone.serverBackground`  | Violeta tenue en los temas claros y oscuros.     |
-| `meeko.executionZone.sharedBackground`  | Transparente: el setup compartido no se colorea. |
-| `meeko.executionZone.browserBackground` | Turquesa tenue en los temas claros y oscuros.    |
+| Color                                   | Por defecto                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `meeko.executionZone.serverBackground`  | Violeta tenue en los temas claros y oscuros.                       |
+| `meeko.executionZone.sharedBackground`  | Transparente: el setup compartido no se colorea.                   |
+| `meeko.executionZone.browserBackground` | Turquesa tenue en los temas claros y oscuros.                      |
+| `meeko.reactivity.dependencyBorder`     | Azul: la barra continua de las líneas de las que depende el valor. |
+| `meeko.reactivity.dependentBorder`      | Naranja: la barra de puntos de las líneas que dependen de él.      |
 
-En los temas de alto contraste los tres son transparentes y sólo queda la barra del margen.
+En los temas de alto contraste, los de las zonas son transparentes y sólo queda la barra del margen; los de las dependencias tienen más contraste.
 
 La extensión incluye TypeScript 6 (servicio de lenguaje) y el ejecutable nativo de TypeScript 7 (diagnósticos) para su plataforma. Para crear y ejecutar una aplicación, consulta el [repositorio de Meeko](https://github.com/meekojs/meeko). Puedes reportar problemas en [GitHub Issues](https://github.com/meekojs/vscode/issues).
 
@@ -148,10 +157,11 @@ El icono del lenguaje `.meeko` aparece cuando el tema de iconos activo admite es
 
 ## Alcance actual
 
-- El renombrado se inicia desde un `.meeko` y reescribe la declaración y todos sus usos e imports en archivos `.meeko` y `.ts` del proyecto. Las referencias pedidas desde un `.ts` las resuelve el servicio TypeScript de VS Code, que no conoce los `.meeko`.
+- El renombrado desde un `.meeko` reescribe la declaración y todos sus usos e imports en archivos `.meeko` y `.ts` del proyecto. Desde un `.ts` o un `.js`, las referencias y el renombrado incluyen los `.meeko` sólo con un servidor posterior a Meeko 2.8.0, en marcha y con la extensión activa; si no, los resuelve sólo el servicio TypeScript de VS Code, que no conoce los `.meeko`.
+- Con varias carpetas en el workspace, el servidor de la carpeta de un archivo es el único que atiende sus referencias, su renombrado y su cambio de ruta.
 - Se usa el `tsconfig.json` de la raíz del paquete (la carpeta con `package.json`); los tsconfig anidados no se tienen en cuenta.
 - El modelo virtual requiere que las secciones estén sintácticamente cerradas. Mientras se escribe un archivo incompleto, los diagnósticos siguen disponibles, pero las funciones semánticas pueden pausarse hasta que vuelva a ser válido.
-- El formato usa Prettier con el plugin de Meeko, en memoria: el del proyecto con su configuración si existe y el workspace es de confianza, o el incluido en la extensión. Normaliza los `class="…"` estáticos y mantiene expandidos los arrays con un salto tras `[` (`meekoPreserveArrayBreaks`). Para ordenar las clases, añade `prettier-plugin-tailwindcss` a la configuración de Prettier del proyecto; no se aplica en modo restringido. Sólo formatea el documento completo y no formatea un archivo que no compila (véase [docs/editors.md](https://meekojs.com/docs/editors#formato-con-prettier)).
+- El formato usa Prettier con el plugin de Meeko, en memoria: el del proyecto con su configuración si existe y el workspace es de confianza, o el incluido en la extensión. Normaliza los `class="…"` estáticos y mantiene expandidos los arrays con un salto tras `[` (`meekoPreserveArrayBreaks`). Para ordenar las clases, añade `prettier-plugin-tailwindcss` a la configuración de Prettier del proyecto; no se aplica en modo restringido. Dar formato sólo a la selección necesita un servidor posterior a Meeko 2.8.0. No formatea un archivo que no compila (véase [docs/editors.md](https://meekojs.com/docs/editors#formato-con-prettier)).
 - Generar un VSIX cruzado confirma su contenido, pero no sustituye la prueba del host de destino. La matriz de CI comprueba la extensión en Windows, Linux y macOS.
 
 ## Variables CSS y controles independientes
