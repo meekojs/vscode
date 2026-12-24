@@ -23,7 +23,7 @@ Requiere Node.js 24+ y pnpm 12.14.0.
 - `pnpm run build` (`build:watch` recompila al guardar).
 - `pnpm run package:vsix`: VSIX del sistema actual en `artifacts/` (`--target <os-cpu>`, `--skip-build`).
 - `pnpm run install:local`: empaqueta e instala en el VS Code local; después, **Developer: Reload Window**.
-- `pnpm run test:host <css|snippets|untrusted|virtual>` prueba el repositorio; `pnpm run test:host:isolated`, el VSIX ya generado. En Linux, con `xvfb-run -a`; `MEEKO_HOST_VSCODE=<ruta a code>` elige el VS Code.
+- `pnpm run test:host <contract|css|snippets|untrusted|virtual>` prueba el repositorio; `pnpm run test:host:isolated`, el VSIX ya generado. En Linux, con `xvfb-run -a`; `MEEKO_HOST_VSCODE=<ruta a code>` elige el VS Code.
 
 ## Estilo y pruebas
 
