@@ -8,10 +8,13 @@
 
 Lo siguiente necesita un servidor de lenguaje posterior a `@meekojs/meeko` 2.8.0: la extensión sólo pide lo que el servidor anuncia. Con un servidor anterior, el editor funciona igual que en la 2.3.1.
 
-- Las referencias pedidas desde un `.ts` o un `.js` incluyen los usos en `.meeko`, y renombrar desde ahí cambia también los `.meeko`, aunque haya scripts sin guardar. Si el servidor no puede hacer el renombrado completo, no se cambia nada y se muestra el motivo.
+- Las referencias pedidas desde un `.ts` o un `.js` incluyen los usos en `.meeko` y los de otros scripts por autoimport, y renombrar desde ahí cambia también los `.meeko`, aunque haya scripts sin guardar. Si el servidor no puede hacer el renombrado completo, no se cambia nada y se muestra el motivo.
 - Mover o renombrar un `.meeko`, un `.ts` o una carpeta en el explorador actualiza los imports. Con varias carpetas en el workspace, sólo responde el servidor de la carpeta del archivo.
 - Al soltar un `.meeko` del explorador en la plantilla, con `Mayús` pulsada, se inserta su etiqueta y su import.
 - Nuevo ajuste `meeko.editor.reactivityDependencies`, apagado por defecto: marca las líneas de las que depende el valor reactivo o el `effect` del cursor, con una barra continua, y las que dependen de él, con una de puntos. Sus colores son `meeko.reactivity.dependencyBorder` y `meeko.reactivity.dependentBorder`.
+- «Extraer a un componente», en el menú de refactorización, mueve la parte seleccionada de la plantilla a un `.meeko` nuevo con sus props, modelos y estilos. `F2` sobre la etiqueta cambia su nombre y el del archivo.
+- «Organizar importaciones» funciona en los `.meeko`, desde la paleta y al guardar con `editor.codeActionsOnSave`, y hay acciones para sólo ordenar o sólo quitar los que no se usan.
+- En los `.meeko` se resaltan los usos del símbolo del cursor, se puede ir a la definición de su tipo y a su implementación, y ampliar la selección por partes de la plantilla y del script.
 - «Dar formato a la selección» funciona en los `.meeko`, con un único formateador también en workspaces con carpetas anidadas.
 
 ## [2.3.1] - 2026-12-23

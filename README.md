@@ -64,10 +64,13 @@ El servidor de lenguaje entiende la reactividad, los componentes y la estructura
 - **Componentes genéricos.** La gramática resalta el atributo `generic` del `<script>` como una lista de parámetros de tipo de TypeScript.
 - **Markdown.** Los bloques de código `meeko` (con ``` o ~~~) se colorean como un archivo `.meeko`.
 - **Acciones rápidas.** Añadir `each:key` a una lista y mover el sidecar `x.route.ts` de una página a un bloque `<script server>`.
-- **Desde un `.ts`.** «Buscar todas las referencias» añade los usos en `.meeko` a los de TypeScript, y «Cambiar nombre de símbolo» reescribe a la vez los `.ts` y los `.meeko`, también con cambios sin guardar. Si algún `.meeko` no se puede renombrar con seguridad, no cambia nada y un mensaje lo explica.¹
+- **Desde un `.ts`.** «Buscar todas las referencias» añade a las de TypeScript los usos en `.meeko` y los de otros `.ts` que usan el símbolo por autoimport, y «Cambiar nombre de símbolo» reescribe a la vez los `.ts` y los `.meeko`, también con cambios sin guardar. Si algún `.meeko` no se puede renombrar con seguridad, no cambia nada y un mensaje lo explica.¹
 - **Mover o renombrar archivos.** Al mover un `.meeko`, un `.ts` o una carpeta en el explorador se actualizan los imports de los `.meeko`.¹
+- **Extraer a un componente.** Selecciona un trozo de la plantilla y elige «Extraer a un componente» en el menú de refactorización: se crea `NewComponent.meeko` con las props, los modelos y los estilos que necesita, y la etiqueta lo sustituye. Con `F2` sobre la etiqueta le pones su nombre, y el archivo cambia con ella.¹
 - **Arrastrar un componente a la plantilla.** Arrastra un `.meeko` desde el explorador y suéltalo con `Mayús` pulsada: se inserta su etiqueta y, si hace falta, su import. Fuera de `<template>`, VS Code inserta la ruta, como siempre.¹
 - **Dependencias reactivas.** Con `meeko.editor.reactivityDependencies`, al poner el cursor en un valor reactivo o en un `effect` se marcan con una barra continua las líneas de las que depende y con una de puntos las que dependen de él.¹
+- **Organizar los imports.** «Organizar importaciones» ordena los de un `.meeko` y quita los que no se usan; también se pueden sólo ordenar o sólo quitar. Para hacerlo al guardar, añade `"editor.codeActionsOnSave": { "source.organizeImports": "explicit" }`; funciona junto a `editor.formatOnSave`.¹
+- **Moverse por el código.** Resaltar los usos del símbolo del cursor, ir a la definición de su tipo o a su implementación, ampliar la selección por partes de la plantilla o del script y dar formato sólo a la selección.¹
 - **Valores en vivo** de las señales mientras corre `meeko dev` (véase la sección siguiente).
 
 ¹ Necesita un servidor de lenguaje posterior a `@meekojs/meeko` 2.8.0, sea el del proyecto o el incluido. Con uno anterior, el editor funciona como hasta ahora.

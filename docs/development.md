@@ -40,6 +40,15 @@ Reglas de dependencias:
 
 El servidor declara en `capabilities.experimental.meeko` qué peticiones propias admite. Una función nueva sólo le pregunta si la anuncia (`LanguageServers.announcing`), y sus proveedores se registran con `AnnouncedProvider`, es decir, sólo mientras un servidor en marcha la anuncia. Así, un proyecto con un Meeko anterior no nota nada.
 
+| Función anunciada        | Qué hace en el editor                                | Módulo                              |
+| ------------------------ | ---------------------------------------------------- | ----------------------------------- |
+| `scriptReferences`       | Referencias desde un `.ts` o `.js`                   | `features/script-references/`       |
+| `scriptRename`           | Renombrado desde un `.ts` o `.js`, y `documents`     | `features/script-references/`       |
+| `componentDrop`          | Soltar un `.meeko` en la plantilla                   | `features/component-drop/`          |
+| `reactivityDependencies` | Líneas relacionadas con el valor reactivo del cursor | `features/reactivity-dependencies/` |
+
+Ninguna existe hasta un Meeko posterior a la 2.8.0. Tampoco estas, que son del protocolo estándar y registra `vscode-languageclient` si el servidor las declara: extraer a un componente, organizar, ordenar y quitar imports (acciones de código), resaltar usos, ir al tipo y a la implementación, ampliar la selección y actualizar imports al mover archivos. El formato de la selección también es estándar, pero lo registra la extensión (véase abajo).
+
 - **Orden del renombrado.** VS Code pregunta por orden de puntuación del selector y, a igualdad, deja para el final los proveedores de las extensiones integradas, como la de TypeScript; después va primero el último registrado (`languageFeatureRegistry.ts`). Empieza a pedir las ediciones por el proveedor que respondió a `prepareRename`: por eso el nuestro lo implementa y devuelve lo que responde TypeScript.
 - **Un formateador por documento.** Los clientes no registran formateadores, ni de documento ni de selección: los globs de una carpeta incluyen los archivos de otra anidada, y VS Code ejecuta uno solo.
 - **Un dueño por archivo.** `owned-documents.ts` filtra las peticiones sobre documentos, y `owned-files.ts`, los eventos de archivos creados, movidos o borrados.
