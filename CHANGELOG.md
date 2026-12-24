@@ -1,12 +1,14 @@
 # Cambios de Meeko Language
 
-## Sin publicar
+## [2.4.0] - 2026-12-24
 
+- El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.9. Con él, renombrar una función, un componente o una prop desde un `.meeko` cambia todo el proyecto, también lo que llega por autoimport. Trae también el aviso `MEEK159`, que marca `if:when` como obsoleto y lo cambia por `if`.
+- El servidor incluido comprueba los contratos de las páginas con TypeScript 7.1.2, la versión que usa `meeko check`.
 - Los bloques de código `meeko` de un Markdown (con ``` o ~~~) se colorean como un archivo `.meeko`.
 - El `<` de `<script>`, `<template>` y `<style>` ya no se marca en rojo como corchete sin pareja, ni en Markdown ni en un `.meeko` con el color de pares de corchetes activado, donde tampoco cambia ya el color del `>` de `=>`.
 - El cliente de lenguaje pasa a `vscode-languageclient` 12. La versión anterior, con `minimatch` 11, descartaba los filtros de operaciones con archivos del servidor, así que mover un archivo nunca le habría llegado.
 
-Lo siguiente necesita un servidor de lenguaje posterior a `@meekojs/meeko` 2.8.0: la extensión sólo pide lo que el servidor anuncia. Con un servidor anterior, el editor funciona igual que en la 2.3.1.
+Lo siguiente necesita el servidor de `@meekojs/meeko` 2.9 o posterior. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.9 para tenerlo. Con uno anterior, el editor funciona igual que en la 2.3.1.
 
 - Las referencias pedidas desde un `.ts` o un `.js` incluyen los usos en `.meeko` y los de otros scripts por autoimport, y renombrar desde ahí cambia también los `.meeko`, aunque haya scripts sin guardar. Si el servidor no puede hacer el renombrado completo, no se cambia nada y se muestra el motivo.
 - Mover o renombrar un `.meeko`, un `.ts` o una carpeta en el explorador actualiza los imports. Con varias carpetas en el workspace, sólo responde el servidor de la carpeta del archivo.
