@@ -181,13 +181,13 @@ importers:
     devDependencies:
       '@meekojs/eslint-plugin':
         specifier: ^1.18.0
-        version: 1.18.0(@meekojs/meeko@2.9.0)(eslint@10.15.0(jiti@2.7.0))
+        version: 1.18.0(@meekojs/meeko@2.10.0)(eslint@10.15.0(jiti@2.7.0))
       '@meekojs/meeko':
-        specifier: ^2.9.0
-        version: 2.9.0
+        specifier: ^2.10.0
+        version: 2.10.0
       '@meekojs/prettier-plugin':
         specifier: ^1.18.0
-        version: 1.18.0(@meekojs/meeko@2.9.0)(prettier@3.10.1)
+        version: 1.18.0(@meekojs/meeko@2.10.0)(prettier@3.10.1)
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.4
@@ -467,8 +467,8 @@ packages:
       '@meekojs/meeko': '>=1.17 <3'
       eslint: ^10.0.0
 
-  '@meekojs/meeko@2.9.0':
-    resolution: {integrity: sha512-AYD9PwjjthVEakq796sAa71nmJ82llPZ1hQnSroi51xhOC8pzcwpltbEkBo/lX5iJbLcw24AJYT/RQ+MeRGJHg==}
+  '@meekojs/meeko@2.10.0':
+    resolution: {integrity: sha512-JHrXQrzydwoTyaD2KxvXyNj8ZmmbUwtY+EBgeZ9xcJBJBjkY1RRYepIenTYDjym6tSllONEqcZphWST/Fmwzww==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -1416,10 +1416,10 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@meekojs/eslint-plugin@1.18.0(@meekojs/meeko@2.9.0)(eslint@10.15.0(jiti@2.7.0))':
+  '@meekojs/eslint-plugin@1.18.0(@meekojs/meeko@2.10.0)(eslint@10.15.0(jiti@2.7.0))':
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.15.0(jiti@2.7.0))
-      '@meekojs/meeko': 2.9.0
+      '@meekojs/meeko': 2.10.0
       '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0)))(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
       '@typescript-eslint/parser': 8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
       '@typescript-eslint/utils': 8.72.2(@typescript/typescript6@6.0.2)(eslint@10.15.0(jiti@2.7.0))
@@ -1430,7 +1430,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@meekojs/meeko@2.9.0':
+  '@meekojs/meeko@2.10.0':
     dependencies:
       '@typescript/typescript6': 6.0.2
       parse5: 8.1.1
@@ -1447,9 +1447,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@meekojs/prettier-plugin@1.18.0(@meekojs/meeko@2.9.0)(prettier@3.10.1)':
+  '@meekojs/prettier-plugin@1.18.0(@meekojs/meeko@2.10.0)(prettier@3.10.1)':
     dependencies:
-      '@meekojs/meeko': 2.9.0
+      '@meekojs/meeko': 2.10.0
       prettier: 3.10.1
 
   '@types/esrecurse@4.3.1': {}
