@@ -1,5 +1,15 @@
 # Cambios de Meeko Language
 
+## [2.5.0] - 2026-12-24
+
+El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.10. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.10 para tener estos cambios.
+
+- Cambiar el nombre de un `ref:`, un snippet, un modelo o un evento con `F2` cambia a la vez el script, la plantilla y todas las etiquetas que lo usan.
+- Cambiar un nombre desde un layer o un paquete del monorepo cambia también las aplicaciones y los paquetes que lo usan en las carpetas abiertas. Si no se puede completar, no cambia nada y un mensaje dice qué archivo lo impide. Ya no edita archivos de `node_modules`.
+- `const size = "sm"` con `bind:size="size"` ya no da un error de tipo falso, y «Extraer a un componente» admite esas selecciones.
+- En modo restringido ya no sale un `Cannot find name` falso tras crear, renombrar o mover un autoimport, y la comprobación de componentes no escribe nada en el proyecto.
+- «Dar formato a la selección» conserva la sangría de las líneas que rodean la selección.
+
 ## [2.4.0] - 2026-12-24
 
 - El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.9. Con él, renombrar una función, un componente o una prop desde un `.meeko` cambia todo el proyecto, también lo que llega por autoimport. Trae también el aviso `MEEK159`, que marca `if:when` como obsoleto y lo cambia por `if`.

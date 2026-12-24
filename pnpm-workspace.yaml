@@ -2,7 +2,7 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - '@meekojs/meeko@2.9.0'
+  - '@meekojs/meeko@2.10.0'
   - '@meekojs/eslint-plugin@1.18.0'
   - '@meekojs/prettier-plugin@1.18.0'
 
