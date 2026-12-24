@@ -234,6 +234,20 @@
 					"meta.embedded.block.html": "html",
 					"meta.embedded.block.css": "css"
 				}
+			},
+			{
+				"scopeName": "markdown.meeko.codeblock",
+				"path": "./syntaxes/markdown-meeko.json",
+				"injectTo": [
+					"text.html.markdown"
+				],
+				"embeddedLanguages": {
+					"meta.embedded.block.meeko": "meeko",
+					"meta.embedded.block.typescript": "typescript",
+					"meta.embedded.inline.typescript": "typescript",
+					"meta.embedded.block.html": "html",
+					"meta.embedded.block.css": "css"
+				}
 			}
 		],
 		"languages": [

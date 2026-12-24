@@ -13,6 +13,7 @@ const { createOnigScanner, createOnigString, loadWASM } = oniguruma
 const { parseRawGrammar, Registry } = textmate
 
 const meekoGrammar = join(projectRoot, 'syntaxes/meeko.tmLanguage.json')
+const markdownInjection = join(projectRoot, 'syntaxes/markdown-meeko.json')
 const onigLib = loadWASM(readFileSync(createRequire(import.meta.url).resolve('vscode-oniguruma/release/onig.wasm'))).then(() => ({ createOnigScanner, createOnigString }))
 
 /** Carga la gramática de Meeko con las gramáticas de TypeScript, HTML y CSS que devuelve `embedded`. */
@@ -24,6 +25,19 @@ export async function loadMeekoGrammar(embedded: (scope: string) => IRawGrammar 
 	const grammar = await registry.loadGrammarWithConfiguration('source.meeko', 1, {
 		embeddedLanguages: { 'meta.embedded.block.typescript': 2, 'meta.embedded.inline.typescript': 2, 'meta.embedded.block.html': 3, 'meta.embedded.block.css': 4 },
 	})
+	assert.ok(grammar)
+	return grammar
+}
+
+/** Carga una gramática de Markdown con la inyección de los bloques ```meeko, como hace VS Code. */
+export async function loadMarkdownGrammar(embedded: (scope: string) => IRawGrammar | undefined): Promise<IGrammar> {
+	const grammars: Readonly<Record<string, string>> = { 'source.meeko': meekoGrammar, 'markdown.meeko.codeblock': markdownInjection }
+	const registry = new Registry({
+		onigLib,
+		loadGrammar: (scope) => Promise.resolve(grammars[scope] ? readGrammar(grammars[scope]) : (embedded(scope) ?? null)),
+		getInjections: (scope) => (scope === 'text.html.markdown' ? ['markdown.meeko.codeblock'] : undefined),
+	})
+	const grammar = await registry.loadGrammar('text.html.markdown')
 	assert.ok(grammar)
 	return grammar
 }
