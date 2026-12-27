@@ -435,7 +435,7 @@
 		"typescript": "7.1.2"
 	},
 	"devDependencies": {
-		"@meekojs/eslint-plugin": "^2.0.1",
+		"@meekojs/eslint-plugin": "^2.0.2",
 		"@meekojs/meeko": "^2.10.0",
 		"@meekojs/prettier-plugin": "^1.19.0",
 		"@types/node": "^24.19.2",
