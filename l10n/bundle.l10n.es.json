@@ -55,5 +55,9 @@
 	"The request timed out": "Tiempo de espera agotado",
 	"Insert Component": "Insertar componente",
 	"The reactive value at the cursor depends on this line.": "El valor reactivo del cursor depende de esta línea.",
-	"This line depends on the reactive value at the cursor.": "Esta línea depende del valor reactivo del cursor."
+	"This line depends on the reactive value at the cursor.": "Esta línea depende del valor reactivo del cursor.",
+	"ESLint does not check .meeko files in this editor. Add them to eslint.validate in the settings of \"{0}\"?": "ESLint no comprueba los .meeko en este editor. ¿Añadirlos a eslint.validate en los ajustes de «{0}»?",
+	"Add to Settings": "Añadir a los ajustes",
+	"Don't Ask Again": "No volver a preguntar",
+	"Could not change eslint.validate: {0}": "No se pudo cambiar eslint.validate: {0}"
 }

@@ -8,6 +8,7 @@ import type { ServerScope } from './language-server/language-servers'
 import { setupHotReload } from './dev/hot-reload'
 import { registerAutoClosingTags } from './features/auto-close/auto-close'
 import { registerComponentDrop } from './features/component-drop/provider'
+import { registerEslintOffer } from './features/eslint/offer'
 import { ExecutionZoneDecorations, executionZonesRequest } from './features/execution-zones/decorations'
 import { registerLiveValues } from './features/live-values/controller'
 import { ReactivityDecorations } from './features/reactivity-dependencies/decorations'
@@ -76,6 +77,7 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 		registerSnippetCompletion(),
 		registerAutoClosingTags((uri) => servers?.clientFor(uri)),
 		registerScaffoldCommands(),
+		registerEslintOffer(context),
 		vscode.commands.registerCommand(restartCommand, () => refresh(true)),
 		vscode.commands.registerCommand(showOutputCommand, () => output.show()),
 		vscode.workspace.onDidGrantWorkspaceTrust(() => void refresh()),
