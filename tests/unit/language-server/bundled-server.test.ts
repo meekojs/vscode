@@ -13,7 +13,7 @@ before(() => {
 })
 
 /** Sends `initialize` over stdio and resolves with its result. */
-function initialize(server: string): Promise<{ serverInfo?: { name?: string }; capabilities?: Record<string, unknown> }> {
+function initialize(server: string): Promise<{ capabilities?: Record<string, unknown>; serverInfo?: { name?: string } }> {
 	return new Promise((done, fail) => {
 		const child = spawn(process.execPath, [server, '--stdio'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
 		let output = Buffer.alloc(0)
@@ -39,7 +39,7 @@ function initialize(server: string): Promise<{ serverInfo?: { name?: string }; c
 			child.kill()
 			done((JSON.parse(output.subarray(header + 4, header + 4 + length).toString()) as { result: never }).result)
 		})
-		const message = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { processId: process.pid, rootUri: null, capabilities: {} } })
+		const message = JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'initialize', params: { capabilities: {}, processId: process.pid, rootUri: null } })
 		child.stdin.write(`Content-Length: ${Buffer.byteLength(message)}\r\n\r\n${message}`)
 	})
 }
@@ -59,7 +59,7 @@ test('the bundled server checks a project with modules without reading a manifes
 		await mkdir(join(workspace, 'app'), { recursive: true })
 		await mkdir(join(workspace, 'modules'))
 		await writeFile(join(workspace, 'package.json'), '{"private":true,"type":"module"}')
-		await writeFile(join(workspace, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', types: [], skipLibCheck: true } }))
+		await writeFile(join(workspace, 'tsconfig.json'), JSON.stringify({ compilerOptions: { module: 'ESNext', moduleResolution: 'Bundler', skipLibCheck: true, strict: true, target: 'ES2022', types: [] } }))
 		await writeFile(join(workspace, 'meeko.config.mjs'), 'export default { modules: ["./modules/example.mjs"] };')
 		// `compatibility` makes the server look up its own version, which must not come from a manifest.
 		const framework = JSON.stringify(import.meta.resolve('@meekojs/meeko/framework'))
@@ -67,11 +67,11 @@ test('the bundled server checks a project with modules without reading a manifes
 		const file = join(workspace, 'app', 'App.meeko')
 		await writeFile(file, text)
 		const uri = pathToFileURL(file).href
-		const diagnostics = await new Promise<Array<{ code?: string | number; message: string }>>((done, fail) => {
+		const diagnostics = await new Promise<Array<{ code?: number | string; message: string }>>((done, fail) => {
 			const child = spawn(process.execPath, [join(projectRoot, 'dist', 'server.js'), '--stdio'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
 			let output = Buffer.alloc(0)
 			let errors = ''
-			const finish = (error?: Error, result?: Array<{ code?: string | number; message: string }>) => {
+			const finish = (error?: Error, result?: Array<{ code?: number | string; message: string }>) => {
 				clearTimeout(timer)
 				child.removeAllListeners('exit')
 				child.kill()
@@ -99,12 +99,12 @@ test('the bundled server checks a project with modules without reading a manifes
 					output = output.subarray(header + 4 + length)
 					if (message.id === 1) {
 						send({ jsonrpc: '2.0', method: 'initialized', params: {} })
-						send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'meeko', version: 1, text } } })
+						send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { languageId: 'meeko', text, uri, version: 1 } } })
 					}
 					if (message.method === 'textDocument/publishDiagnostics' && message.params.uri === uri) finish(undefined, message.params.diagnostics)
 				}
 			})
-			send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { processId: process.pid, rootUri: pathToFileURL(workspace).href, capabilities: {}, initializationOptions: { trusted: true, projectContracts: false } } })
+			send({ id: 1, jsonrpc: '2.0', method: 'initialize', params: { capabilities: {}, initializationOptions: { projectContracts: false, trusted: true }, processId: process.pid, rootUri: pathToFileURL(workspace).href } })
 		})
 		assert.ok(
 			diagnostics.some((item) => item.code === 'TS2322'),
@@ -112,6 +112,6 @@ test('the bundled server checks a project with modules without reading a manifes
 		)
 		assert.ok(!diagnostics.some((item) => item.code === 'MEEK_CHECK'), JSON.stringify(diagnostics))
 	} finally {
-		await rm(workspace, { recursive: true, force: true })
+		await rm(workspace, { force: true, recursive: true })
 	}
 })

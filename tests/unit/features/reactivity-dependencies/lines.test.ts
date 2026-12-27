@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { lineBlocks } from '../../../../src/features/reactivity-dependencies/lines'
 
-const range = (startLine: number, startCharacter: number, endLine: number, endCharacter: number) => ({ start: { line: startLine, character: startCharacter }, end: { line: endLine, character: endCharacter } })
+const range = (startLine: number, startCharacter: number, endLine: number, endCharacter: number) => ({ end: { character: endCharacter, line: endLine }, start: { character: startCharacter, line: startLine } })
 
 test('the ranges of a value become blocks of lines, sorted and without repeats', () => {
 	const cases: [string, ReturnType<typeof range>[], [number, number][]][] = [

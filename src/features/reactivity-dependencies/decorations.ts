@@ -11,7 +11,7 @@ import { LatestRequests } from '../../shared/latest-requests'
 import { isMeekoDocument, meekoSettings } from '../../shared/meeko'
 import { lineBlocks } from './lines'
 
-const reactivityRequest = new RequestType<TextDocumentPositionParams, ReactivityDependencies | null, void>('meeko/reactivityDependencies')
+const reactivityRequest = new RequestType<TextDocumentPositionParams, null | ReactivityDependencies, void>('meeko/reactivityDependencies')
 
 /** Ajuste que activa las decoraciones; apagado por defecto. */
 const reactivitySetting = 'editor.reactivityDependencies'
@@ -32,12 +32,12 @@ export interface ReactivityLines {
  * Una barra al principio de la línea. Además del color, las dos se distinguen por el trazo, por el
  * lado de la regla de desplazamiento en que aparecen y por el texto al pasar el cursor.
  */
-function barType(color: string, stroke: 'solid' | 'dotted', lane: vscode.OverviewRulerLane): vscode.TextEditorDecorationType {
+function barType(color: string, stroke: 'dotted' | 'solid', lane: vscode.OverviewRulerLane): vscode.TextEditorDecorationType {
 	return vscode.window.createTextEditorDecorationType({
-		isWholeLine: true,
 		borderColor: new vscode.ThemeColor(color),
 		borderStyle: stroke,
 		borderWidth: '0 0 0 2px',
+		isWholeLine: true,
 		overviewRulerColor: new vscode.ThemeColor(color),
 		overviewRulerLane: lane,
 		rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
@@ -54,7 +54,7 @@ export class ReactivityDecorations implements vscode.Disposable {
 	private readonly timer = new Debouncer(requestDelay)
 	private readonly requests = new LatestRequests()
 	private readonly subscriptions: vscode.Disposable[]
-	private painted: { readonly editor: vscode.TextEditor; readonly lines: ReactivityLines } | undefined
+	private painted: undefined | { readonly editor: vscode.TextEditor; readonly lines: ReactivityLines }
 
 	/**
 	 * @param clientFor Cliente cuyo servidor atiende un documento y anuncia la función, si lo hay.
@@ -84,7 +84,7 @@ export class ReactivityDecorations implements vscode.Disposable {
 		return this.painted?.editor.document.uri.toString() === uri.toString() ? this.painted.lines : undefined
 	}
 
-	private schedule(editor: vscode.TextEditor | undefined): void {
+	private schedule(editor: undefined | vscode.TextEditor): void {
 		if (editor && isMeekoDocument(editor.document)) this.timer.schedule(() => void this.refresh())
 	}
 
@@ -97,7 +97,7 @@ export class ReactivityDecorations implements vscode.Disposable {
 		const client = enabled ? this.clientFor(document.uri) : undefined
 		if (!editor || !document || !client) return this.clear()
 		const { version } = document
-		let found: ReactivityDependencies | null
+		let found: null | ReactivityDependencies
 		try {
 			found = await client.sendRequest(reactivityRequest, client.code2ProtocolConverter.asTextDocumentPositionParams(document, editor.selection.active))
 		} catch {
@@ -110,7 +110,7 @@ export class ReactivityDecorations implements vscode.Disposable {
 	}
 
 	private paint(editor: vscode.TextEditor, lines: ReactivityLines): void {
-		const options = (blocks: readonly LineBlock[], hoverMessage: string): vscode.DecorationOptions[] => blocks.map(({ first, last }) => ({ range: new vscode.Range(first, 0, last, editor.document.lineAt(last).range.end.character), hoverMessage }))
+		const options = (blocks: readonly LineBlock[], hoverMessage: string): vscode.DecorationOptions[] => blocks.map(({ first, last }) => ({ hoverMessage, range: new vscode.Range(first, 0, last, editor.document.lineAt(last).range.end.character) }))
 		editor.setDecorations(this.dependencies, options(lines.dependencies, t('The reactive value at the cursor depends on this line.')))
 		editor.setDecorations(this.dependents, options(lines.dependents, t('This line depends on the reactive value at the cursor.')))
 		this.painted = { editor, lines }

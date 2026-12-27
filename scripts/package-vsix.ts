@@ -21,8 +21,8 @@ const vsce = '@vscode/vsce@4.1.0'
 /** Una dependencia instalada en el repositorio. */
 interface InstalledPackage {
 	readonly name: string
-	readonly version: string
 	readonly optionalDependencies?: Readonly<Record<string, string>>
+	readonly version: string
 }
 
 /** Lee el manifiesto de una dependencia instalada. */
@@ -33,9 +33,9 @@ function installedPackage(name: string): InstalledPackage {
 }
 
 /** El ejecutable nativo de TypeScript 7 de un destino. */
-function nativeTypescript(target: Target): { readonly windows: boolean; readonly packageName: string; readonly executable: string } {
+function nativeTypescript(target: Target): { readonly executable: string; readonly packageName: string; readonly windows: boolean } {
 	const windows = target.startsWith('win32-')
-	return { windows, packageName: `typescript-${target}`, executable: windows ? 'tsc.exe' : 'tsc' }
+	return { executable: windows ? 'tsc.exe' : 'tsc', packageName: `typescript-${target}`, windows }
 }
 
 /** Copia a `staging` lo que ve vsce, con las versiones de las dependencias que fijó el lockfile. */
@@ -57,7 +57,7 @@ function stageExtension(staging: string): void {
 /** Instala las dependencias de producción en `staging` y comprueba que sólo trae el ejecutable nativo del destino. */
 function installDependencies(staging: string, target: Target): void {
 	const [os, cpu] = target.split('-')
-	const { packageName, executable } = nativeTypescript(target)
+	const { executable, packageName } = nativeTypescript(target)
 	run('npm', ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', `--os=${os}`, `--cpu=${cpu}`], { cwd: staging, failure: 'Falló la instalación aislada de TypeScript.' })
 	const scope = join(staging, 'node_modules/@typescript')
 	if (!existsSync(join(scope, packageName, 'lib', executable))) throw new StepError(`Falta el ejecutable nativo de TypeScript para ${target} en el paquete aislado.`)
@@ -67,7 +67,7 @@ function installDependencies(staging: string, target: Target): void {
 
 /** Marca el ejecutable nativo y comprueba que el VSIX contiene todo lo que necesita y un único binario. */
 function finishVsix(path: string, target: Target): void {
-	const { windows, packageName, executable } = nativeTypescript(target)
+	const { executable, packageName, windows } = nativeTypescript(target)
 	const binaryEntry = `extension/node_modules/@typescript/${packageName}/lib/${executable}`
 	const archive = readFileSync(path)
 	if (!windows) {
@@ -81,7 +81,7 @@ function finishVsix(path: string, target: Target): void {
 	const natives = [...entries.keys()].filter((name) => /^extension\/node_modules\/@typescript\/typescript-(?:win32|linux|darwin)-[^/]+\/lib\/tsc(?:\.exe)?$/.test(name))
 	if (natives.length !== 1) throw new StepError(`El VSIX contiene ${natives.length} ejecutables nativos de TypeScript; se esperaba uno.`)
 	// vsce no comprueba las rutas que declara `contributes`: sin esto, un archivo olvidado sólo se nota en el editor.
-	const { grammars = [], snippets = [], languages = [] } = extensionManifest().contributes
+	const { grammars = [], languages = [], snippets = [] } = extensionManifest().contributes
 	for (const path of [...grammars, ...snippets].map((item) => item.path).concat(languages.flatMap((item) => item.configuration ?? []))) {
 		const entry = `extension/${path.replace(/^\.\//, '')}`
 		if (!entries.has(entry)) throw new StepError(`El VSIX no contiene ${entry}, que declara contributes.`)
@@ -97,7 +97,7 @@ function finishVsix(path: string, target: Target): void {
  * @param options Destino (el del equipo por defecto) y si se reutiliza `dist/`.
  * @returns Ruta del VSIX.
  */
-export async function packageVsix({ target = hostTarget(), skipBuild = false }: { readonly target?: Target; readonly skipBuild?: boolean } = {}): Promise<string> {
+export async function packageVsix({ skipBuild = false, target = hostTarget() }: { readonly skipBuild?: boolean; readonly target?: Target } = {}): Promise<string> {
 	const typescript = installedPackage('typescript')
 	if (!(`@typescript/${nativeTypescript(target).packageName}` in (typescript.optionalDependencies ?? {}))) {
 		throw new StepError(`TypeScript ${typescript.version} no distribuye el binario nativo para ${target}.`)
@@ -111,7 +111,7 @@ export async function packageVsix({ target = hostTarget(), skipBuild = false }: 
 	}
 	const output = vsixPath(target)
 	// Fuera del repositorio: el TypeScript que instala npm no debe resolver nada del workspace.
-	await withTemporaryDirectory({ prefix: 'meeko-vsix-', base: tmpdir() }, (staging) => {
+	await withTemporaryDirectory({ base: tmpdir(), prefix: 'meeko-vsix-' }, (staging) => {
 		stageExtension(staging)
 		installDependencies(staging, target)
 		mkdirSync(join(projectRoot, 'artifacts'), { recursive: true })
@@ -123,7 +123,7 @@ export async function packageVsix({ target = hostTarget(), skipBuild = false }: 
 
 if (import.meta.main) {
 	await runMain(async () => {
-		const { values } = parseArgs({ options: { target: { type: 'string' }, 'skip-build': { type: 'boolean' } } })
+		const { values } = parseArgs({ options: { 'skip-build': { type: 'boolean' }, target: { type: 'string' } } })
 		console.log(await packageVsix({ ...(values.target ? { target: parseTarget(values.target) } : {}), skipBuild: values['skip-build'] === true }))
 	})
 }

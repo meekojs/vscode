@@ -8,8 +8,8 @@ import { droppedComponent } from './dropped-file'
 
 /** Etiqueta del componente soltado, como snippet, y las ediciones que lo importan si hace falta. */
 interface ComponentDrop {
-	readonly insertText: string
 	readonly additionalTextEdits: TextEdit[]
+	readonly insertText: string
 }
 
 const componentDropRequest = new RequestType<TextDocumentPositionParams & { readonly file: string }, ComponentDrop | null, void>('meeko/componentDrop')

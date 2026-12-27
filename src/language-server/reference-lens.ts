@@ -11,7 +11,7 @@ const showReferences = 'editor.action.showReferences'
 export function referenceLens(lens: vscode.CodeLens, current: LanguageClient): vscode.CodeLens {
 	const command = lens.command
 	if (command?.command !== showReferences || !Array.isArray(command.arguments) || typeof command.arguments[0] !== 'string') return lens
-	const [uri, position, locations] = command.arguments as [string, { line: number; character: number }, Parameters<LanguageClient['protocol2CodeConverter']['asLocation']>[0][]]
+	const [uri, position, locations] = command.arguments as [string, { character: number; line: number }, Parameters<LanguageClient['protocol2CodeConverter']['asLocation']>[0][]]
 	const converter = current.protocol2CodeConverter
 	lens.command = {
 		...command,

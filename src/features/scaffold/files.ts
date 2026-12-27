@@ -5,9 +5,9 @@ import { t } from '../../shared/l10n'
 
 /** Un archivo que escribe un comando «Meeko: nuevo…»; `append` añade a un archivo existente en lugar de sobrescribirlo. */
 export interface ScaffoldFile {
-	readonly path: string
-	readonly content: string
 	readonly append?: boolean
+	readonly content: string
+	readonly path: string
 }
 
 const configNames = ['meeko.config.ts', 'meeko.config.mts', 'meeko.config.js', 'meeko.config.mjs']
@@ -33,7 +33,7 @@ const routeSegment = /^(?:[a-z0-9][a-z0-9-]*|\[(?:\.\.\.)?[A-Za-z_$][\w$]*\])$/
 const componentSegment = /^[A-Z][A-Za-z0-9]*$/
 
 /** Segmentos de una ruta como `/users/[id]`, o un mensaje si no lo es. */
-function routeSegments(route: string): string[] | string {
+function routeSegments(route: string): string | string[] {
 	const path = route.trim().replace(/^\/api(?=\/|$)/, '')
 	if (!path.startsWith('/')) return t('The route starts with /, for example /users/[id]')
 	const segments = path.split('/').filter(Boolean)
@@ -58,7 +58,7 @@ export function componentFile(root: string, name: string, indent = '  '): Scaffo
 		while (used < words.length - 1 && existsSync(join(directory, words[used]!))) directory = join(directory, words[used++]!)
 		path = join(directory, `${words.slice(used).join('')}.meeko`)
 	}
-	return { path, content: `<template>\n${indent}<div></div>\n</template>\n` }
+	return { content: `<template>\n${indent}<div></div>\n</template>\n`, path }
 }
 
 /** `/users/[id]` → `app/pages/users/[id].meeko`, `/users` → `app/pages/users/index.meeko`, `/` → `app/pages/index.meeko`. */
@@ -69,8 +69,8 @@ export function pageFile(root: string, route: string, indent = '  '): ScaffoldFi
 	const path = last && last.startsWith('[') ? join(root, 'app', 'pages', ...segments) + '.meeko' : join(root, 'app', 'pages', ...segments, 'index.meeko')
 	const title = last ? pascal(paramName(last)) : 'Inicio'
 	return {
-		path,
 		content: `<script lang="ts">\nuseHead({ title: ${JSON.stringify(title)} });\n</script>\n\n<template>\n${indent}<section>\n${indent}${indent}<h1>${title}</h1>\n${indent}</section>\n</template>\n`,
+		path,
 	}
 }
 
@@ -106,8 +106,8 @@ export function endpointFiles(root: string, method: EndpointMethod, route: strin
 	const resource = statics[0] ?? 'api'
 	const schemas = join(root, 'shared', 'schemas', `${camel(resource)}.ts`)
 	const names = {
-		params: params.length ? `${base}Params` : undefined,
 		body: method === 'POST' || method === 'PUT' || method === 'PATCH' ? `${base}Body` : undefined,
+		params: params.length ? `${base}Params` : undefined,
 		response: `${base}Response`,
 	}
 	const namespace = library === 'valibot' ? 'v' : 'z'
@@ -122,7 +122,7 @@ export function endpointFiles(root: string, method: EndpointMethod, route: strin
 		return t('{0} already exports a schema for {1} {2}', relative(root, schemas).replaceAll('\\', '/'), method, route)
 	}
 	const header = library === 'valibot' ? `import * as v from "valibot";\n` : `import { z } from "zod";\n`
-	const schemaFile: ScaffoldFile = existing === undefined ? { path: schemas, content: `${header}\n${exported.join('\n')}\n` } : { path: schemas, content: `${existing.endsWith('\n') ? '' : '\n'}\n${exported.join('\n')}\n`, append: true }
+	const schemaFile: ScaffoldFile = existing === undefined ? { content: `${header}\n${exported.join('\n')}\n`, path: schemas } : { append: true, content: `${existing.endsWith('\n') ? '' : '\n'}\n${exported.join('\n')}\n`, path: schemas }
 	const specifier = relative(dirname(endpoint), schemas).replaceAll('\\', '/').replace(/\.ts$/, '.js')
 	const imported = [names.params, names.body, names.response].filter(Boolean).join(', ')
 	const fields = [
@@ -132,7 +132,7 @@ export function endpointFiles(root: string, method: EndpointMethod, route: strin
 		`${indent}handler: () => ({ ok: true }),`,
 	]
 	return [
-		{ path: endpoint, content: `import { defineApiRoute } from "@meekojs/meeko/server";\nimport { ${imported} } from "${specifier.startsWith('.') ? specifier : `./${specifier}`}";\n\nexport default defineApiRoute({\n${fields.join('\n')}\n});\n` },
+		{ content: `import { defineApiRoute } from "@meekojs/meeko/server";\nimport { ${imported} } from "${specifier.startsWith('.') ? specifier : `./${specifier}`}";\n\nexport default defineApiRoute({\n${fields.join('\n')}\n});\n`, path: endpoint },
 		schemaFile,
 	]
 }

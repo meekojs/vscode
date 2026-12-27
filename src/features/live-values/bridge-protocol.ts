@@ -1,5 +1,5 @@
 /** URL HTTP de loopback válida para el puente, o `undefined`. */
-export function loopbackBridgeUrl(url: unknown): URL | undefined {
+export function loopbackBridgeUrl(url: unknown): undefined | URL {
 	if (typeof url !== 'string') return undefined
 	let parsed: URL
 	try {

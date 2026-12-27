@@ -6,7 +6,7 @@ import { renameOutcome } from '../../../../src/features/script-references/rename
 const failure = (code: number, message: string): Promise<never> => Promise.reject(Object.assign(new Error(message), { code }))
 
 test('the edit of the server is applied', async () => {
-	assert.deepEqual(await renameOutcome(Promise.resolve({ changes: {} })), { kind: 'edit', edit: { changes: {} } })
+	assert.deepEqual(await renameOutcome(Promise.resolve({ changes: {} })), { edit: { changes: {} }, kind: 'edit' })
 })
 
 test('TypeScript renames when the server leaves it to it or cannot be asked', async () => {

@@ -7,14 +7,14 @@ export const projectRoot = resolve(import.meta.dirname, '../..')
 
 /** Lo que los scripts leen del manifiesto de la extensión. */
 export interface ExtensionManifest {
-	readonly name: string
-	readonly publisher: string
-	readonly version: string
 	readonly contributes: {
 		readonly grammars?: ReadonlyArray<{ readonly path: string }>
 		readonly languages?: ReadonlyArray<{ readonly configuration?: string }>
 		readonly snippets?: ReadonlyArray<{ readonly path: string }>
 	}
+	readonly name: string
+	readonly publisher: string
+	readonly version: string
 }
 
 /** Contenido de un archivo JSON propio o de un paquete instalado; quien llama conoce su forma. */
@@ -28,7 +28,7 @@ export function extensionManifest(): ExtensionManifest {
 }
 
 /** El `@meekojs/meeko` instalado: no exporta su `package.json`, que está junto a `dist/`. */
-export function installedMeeko(): { readonly version: string; readonly languageServer: string } {
+export function installedMeeko(): { readonly languageServer: string; readonly version: string } {
 	const dist = dirname(fileURLToPath(import.meta.resolve('@meekojs/meeko')))
-	return { version: readJson<{ version: string }>(join(dist, '../package.json')).version, languageServer: join(dist, 'language-server/main.js') }
+	return { languageServer: join(dist, 'language-server/main.js'), version: readJson<{ version: string }>(join(dist, '../package.json')).version }
 }

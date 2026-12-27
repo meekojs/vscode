@@ -21,18 +21,18 @@ type Listener = (data: unknown, client: EditorBridgeHotClient) => void
 async function devServer(root: string, port = 0) {
 	const listeners = new Map<string, Set<Listener>>()
 	const hot: EditorBridgeHotChannel = {
-		on(event, listener) {
-			;(listeners.get(event) ?? listeners.set(event, new Set()).get(event)!).add(listener)
-		},
 		off(event, listener) {
 			listeners.get(event)?.delete(listener)
 		},
+		on(event, listener) {
+			;(listeners.get(event) ?? listeners.set(event, new Set()).get(event)!).add(listener)
+		},
 		send() {},
 	}
-	const commands: Array<{ request: number; name: string; value: unknown }> = []
+	const commands: Array<{ name: string; request: number; value: unknown }> = []
 	const tab: EditorBridgeHotClient = {
 		send(_event, payload) {
-			const message = payload as { type: string; request: number; name: string; value: unknown }
+			const message = payload as { name: string; request: number; type: string; value: unknown }
 			if (message.type !== 'setSignal') return
 			commands.push(message)
 			for (const listener of listeners.get('meeko:live:result') ?? []) listener({ request: message.request, result: { ok: true } }, tab)
@@ -49,13 +49,13 @@ async function devServer(root: string, port = 0) {
 	await once(server, 'listening')
 	const address = server.address()
 	assert.ok(address && typeof address !== 'string')
-	bridge = await startEditorBridge({ root, origin: `http://127.0.0.1:${address.port}`, hot })
+	bridge = await startEditorBridge({ hot, origin: `http://127.0.0.1:${address.port}`, root })
 	const running = bridge
 	return {
 		commands,
 		emit,
-		port: address.port,
 		file: running.file,
+		port: address.port,
 		async stop() {
 			await running.close()
 			server.closeAllConnections()
@@ -75,15 +75,15 @@ async function until(condition: () => boolean, message: string): Promise<void> {
 
 test('la extensión se conecta al puente, recibe valores, edita y reconecta tras reiniciar meeko dev', async (t) => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-live-client-'))
-	t.after(() => rm(root, { recursive: true, force: true }))
+	t.after(() => rm(root, { force: true, recursive: true }))
 	let dev = await devServer(root)
 	const states: boolean[] = []
 	const changes: LiveChange[] = []
 	assert.equal(dev.file, join(root, editorBridgeFile(dev.port)))
 	const connection = new BridgeConnection({
 		descriptor: dev.file,
-		onState: (connected) => states.push(connected),
 		onChange: (change) => changes.push(change),
+		onState: (connected) => states.push(connected),
 		retryDelays: [20],
 	})
 	t.after(async () => {
@@ -94,11 +94,11 @@ test('la extensión se conecta al puente, recibe valores, edita y reconecta tras
 	await until(() => connection.isConnected, 'No se conectó')
 	assert.match(connection.url ?? '', /^http:\/\/127\.0\.0\.1:\d+\/__meeko\/editor-bridge$/)
 
-	const signal = { instanceId: 'meeko-1', component: 'Counter', file: 'D:/app/Counter.meeko', name: 'count', line: 2, column: 7, json: '1', truncated: false }
+	const signal = { column: 7, component: 'Counter', file: 'D:/app/Counter.meeko', instanceId: 'meeko-1', json: '1', line: 2, name: 'count', truncated: false }
 	dev.emit('meeko:live:hello', {})
-	dev.emit('meeko:live:update', { reset: true, removed: [], signals: [signal] })
+	dev.emit('meeko:live:update', { removed: [], reset: true, signals: [signal] })
 	await until(() => connection.signals.get('tab1/meeko-1/count')?.json === '1', 'No llegó el valor inicial')
-	dev.emit('meeko:live:update', { reset: false, removed: [], signals: [{ ...signal, json: '2' }] })
+	dev.emit('meeko:live:update', { removed: [], reset: false, signals: [{ ...signal, json: '2' }] })
 	await until(() => connection.signals.get('tab1/meeko-1/count')?.json === '2', 'No llegó el cambio')
 	assert.deepEqual(changes.at(-1), { changed: ['tab1/meeko-1/count'], removed: [], reset: false })
 
@@ -118,12 +118,12 @@ test('la extensión se conecta al puente, recibe valores, edita y reconecta tras
 	connection.reload()
 	await until(() => connection.isConnected, 'No reconectó al nuevo meeko dev')
 	assert.deepEqual(states.slice(0, 3), [true, false, true])
-	assert.deepEqual(await connection.setSignal('tab1/meeko-1/count', 1), { ok: false, error: 'Unknown live signal: tab1/meeko-1/count' })
+	assert.deepEqual(await connection.setSignal('tab1/meeko-1/count', 1), { error: 'Unknown live signal: tab1/meeko-1/count', ok: false })
 })
 
 test('un descriptor huérfano de un meeko dev cerrado a la fuerza no se reintenta sin fin', async (t) => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-live-stale-'))
-	t.after(() => rm(root, { recursive: true, force: true }))
+	t.after(() => rm(root, { force: true, recursive: true }))
 	const { mkdir, writeFile } = await import('node:fs/promises')
 	const { spawn } = await import('node:child_process')
 	const finished = spawn(process.execPath, ['-e', ''])
@@ -136,9 +136,9 @@ test('un descriptor huérfano de un meeko dev cerrado a la fuerza no se reintent
 		})
 	})
 	await mkdir(join(root, '.meeko', 'dev'), { recursive: true })
-	await writeFile(join(root, editorBridgeFile(port)), JSON.stringify({ protocol: 1, url: `http://127.0.0.1:${port}/__meeko/editor-bridge`, token: 't', pid: finished.pid, root, startedAt: '' }))
+	await writeFile(join(root, editorBridgeFile(port)), JSON.stringify({ pid: finished.pid, protocol: 1, root, startedAt: '', token: 't', url: `http://127.0.0.1:${port}/__meeko/editor-bridge` }))
 	const logs: string[] = []
-	const connection = new BridgeConnection({ descriptor: join(root, editorBridgeFile(port)), onState: () => {}, onChange: () => {}, log: (message) => logs.push(message), retryDelays: [10] })
+	const connection = new BridgeConnection({ descriptor: join(root, editorBridgeFile(port)), log: (message) => logs.push(message), onChange: () => {}, onState: () => {}, retryDelays: [10] })
 	t.after(() => connection.dispose())
 	connection.reload()
 	await until(() => logs.some((message) => message.includes('ya no se ejecuta')), `No detectó el proceso cerrado: ${logs.join('\n')}`)
@@ -150,12 +150,12 @@ test('un descriptor huérfano de un meeko dev cerrado a la fuerza no se reintent
 
 test('un descriptor que apunta fuera de loopback no se usa', async (t) => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-live-remote-'))
-	t.after(() => rm(root, { recursive: true, force: true }))
+	t.after(() => rm(root, { force: true, recursive: true }))
 	const { mkdir, writeFile } = await import('node:fs/promises')
 	await mkdir(join(root, '.meeko', 'dev'), { recursive: true })
-	await writeFile(join(root, editorBridgeFile(80)), JSON.stringify({ protocol: 1, url: 'http://example.com/__meeko/editor-bridge', token: 't', pid: 1, root, startedAt: '' }))
+	await writeFile(join(root, editorBridgeFile(80)), JSON.stringify({ pid: 1, protocol: 1, root, startedAt: '', token: 't', url: 'http://example.com/__meeko/editor-bridge' }))
 	const logs: string[] = []
-	const connection = new BridgeConnection({ descriptor: join(root, editorBridgeFile(80)), onState: () => {}, onChange: () => {}, log: (message) => logs.push(message), retryDelays: [20] })
+	const connection = new BridgeConnection({ descriptor: join(root, editorBridgeFile(80)), log: (message) => logs.push(message), onChange: () => {}, onState: () => {}, retryDelays: [20] })
 	t.after(() => connection.dispose())
 	connection.reload()
 	await until(() => logs.length > 0, 'No rechazó el descriptor')
@@ -165,7 +165,7 @@ test('un descriptor que apunta fuera de loopback no se usa', async (t) => {
 
 test('cierra un stream SSE excesivo y espera otro descriptor antes de reconectar', async (t) => {
 	const root = await mkdtemp(join(tmpdir(), 'meeko-live-oversize-'))
-	t.after(() => rm(root, { recursive: true, force: true }))
+	t.after(() => rm(root, { force: true, recursive: true }))
 	let requests = 0
 	let closed = false
 	const server = createServer((_request, response) => {
@@ -187,9 +187,9 @@ test('cierra un stream SSE excesivo y espera otro descriptor antes de reconectar
 	assert.ok(address && typeof address !== 'string')
 	const descriptor = join(root, editorBridgeFile(address.port))
 	await mkdir(join(root, '.meeko', 'dev'), { recursive: true })
-	await writeFile(descriptor, JSON.stringify({ protocol: 1, url: `http://127.0.0.1:${address.port}/__meeko/editor-bridge`, token: 'test', pid: process.pid }))
+	await writeFile(descriptor, JSON.stringify({ pid: process.pid, protocol: 1, token: 'test', url: `http://127.0.0.1:${address.port}/__meeko/editor-bridge` }))
 	const logs: string[] = []
-	const connection = new BridgeConnection({ descriptor, onState: () => {}, onChange: () => {}, log: (message) => logs.push(message), retryDelays: [10] })
+	const connection = new BridgeConnection({ descriptor, log: (message) => logs.push(message), onChange: () => {}, onState: () => {}, retryDelays: [10] })
 	t.after(() => connection.dispose())
 	connection.reload()
 	await until(() => closed && logs.some((message) => message.includes('evento SSE superior')), 'No cerró el stream excesivo')

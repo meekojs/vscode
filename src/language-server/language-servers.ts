@@ -49,48 +49,48 @@ const idleGlobalDelay = 2_000
 
 /** Los documentos que atiende un servidor en marcha. */
 export interface ServerScope {
-	/** Clave del cliente: la URI de su carpeta, o la global. */
-	readonly key: string
-	/** `undefined` en el cliente global. */
-	readonly folder: vscode.WorkspaceFolder | undefined
 	/** Los `.meeko` del cliente. */
 	readonly components: readonly vscode.DocumentFilter[]
+	/** `undefined` en el cliente global. */
+	readonly folder: undefined | vscode.WorkspaceFolder
+	/** Clave del cliente: la URI de su carpeta, o la global. */
+	readonly key: string
 }
 
 /** Un cliente que existe para una carpeta; los `failed` se conservan para que un refresco no los reintente. */
 interface ClientEntry {
+	client: MeekoLanguageClient | undefined
+	disposables: vscode.Disposable[]
+	error: string | undefined
+	readonly folder: undefined | vscode.WorkspaceFolder
 	readonly key: string
 	readonly name: string
+	/** Se resuelve cuando termina el primer arranque, incluido el paso al servidor empaquetado si hace falta. */
+	ready: Promise<void>
+	resolution: ResolvedLanguageServer
+	/** Documentos que atiende el cliente, antes de que el middleware descarte los de otro cliente. */
+	selector: readonly vscode.DocumentFilter[]
 	/** Lo que se usó para crear el cliente; uno distinto lo reinicia. */
 	readonly signature: string
 	/** Desplazamiento del puerto de depuración. */
 	readonly slot: number
-	resolution: ResolvedLanguageServer
-	state: ServerState['state']
-	error: string | undefined
-	client: MeekoLanguageClient | undefined
-	readonly folder: vscode.WorkspaceFolder | undefined
-	/** Documentos que atiende el cliente, antes de que el middleware descarte los de otro cliente. */
-	selector: readonly vscode.DocumentFilter[]
 	/** Terminó el primer arranque: desde entonces, una conexión cerrada reinicia el servidor. */
 	started: boolean
+	state: ServerState['state']
 	stopping: boolean
-	/** Se resuelve cuando termina el primer arranque, incluido el paso al servidor empaquetado si hace falta. */
-	ready: Promise<void>
-	disposables: vscode.Disposable[]
 }
 
 /** Un cliente que debería existir, con todo lo que necesita su arranque. */
 interface ClientTarget {
-	readonly plan: PlannedClient
-	readonly folder: vscode.WorkspaceFolder | undefined
-	readonly name: string
-	readonly trusted: boolean
 	readonly configuration: vscode.WorkspaceConfiguration
+	readonly folder: undefined | vscode.WorkspaceFolder
+	readonly name: string
+	readonly plan: PlannedClient
 	readonly resolution: ResolvedLanguageServer
 	/** Esquemas del cliente global; un cliente de carpeta usa el esquema de su carpeta. */
 	readonly schemes: readonly string[]
 	readonly signature: string
+	readonly trusted: boolean
 }
 
 /** Un servidor al que no se puede preguntar: nunca arrancó, o se detuvo y no se reinició. */
@@ -155,9 +155,9 @@ export class LanguageServers {
 
 	/** Los servidores en marcha cuyas capacidades cumplen `supports`. */
 	scopes(supports: (capabilities: ServerCapabilities) => boolean): ServerScope[] {
-		return [...this.entries.values()].flatMap(({ key, folder, selector, state, client }) => {
+		return [...this.entries.values()].flatMap(({ client, folder, key, selector, state }) => {
 			const capabilities = client?.initializeResult?.capabilities
-			return state === 'running' && capabilities && supports(capabilities) ? [{ key, folder, components: selector }] : []
+			return state === 'running' && capabilities && supports(capabilities) ? [{ components: selector, folder, key }] : []
 		})
 	}
 
@@ -165,16 +165,16 @@ export class LanguageServers {
 	 * Formatea un documento con el servidor de su cliente. Es el único formateador de la extensión:
 	 * los clientes no registran ninguno, véase {@link MeekoLanguageClient}.
 	 */
-	formattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[] | undefined> {
+	formattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<undefined | vscode.TextEdit[]> {
 		return this.format(document, options, token, 'documentFormattingProvider', DocumentFormattingRequest.type, (client, params) => client.sendRequest(DocumentFormattingRequest.type, params, token))
 	}
 
 	/** Formatea un rango de un documento con el servidor de su cliente; también es el único. */
-	rangeFormattingEdits(document: vscode.TextDocument, range: vscode.Range, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[] | undefined> {
+	rangeFormattingEdits(document: vscode.TextDocument, range: vscode.Range, options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<undefined | vscode.TextEdit[]> {
 		return this.format(document, options, token, 'documentRangeFormattingProvider', DocumentRangeFormattingRequest.type, (client, params) => client.sendRequest(DocumentRangeFormattingRequest.type, { ...params, range: client.code2ProtocolConverter.asRange(range) }, token))
 	}
 
-	private async format(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken, capability: 'documentFormattingProvider' | 'documentRangeFormattingProvider', type: MessageSignature, send: (client: LanguageClient, params: DocumentFormattingParams) => Promise<TextEdit[] | null>): Promise<vscode.TextEdit[] | undefined> {
+	private async format(document: vscode.TextDocument, options: vscode.FormattingOptions, token: vscode.CancellationToken, capability: 'documentFormattingProvider' | 'documentRangeFormattingProvider', type: MessageSignature, send: (client: LanguageClient, params: DocumentFormattingParams) => Promise<null | TextEdit[]>): Promise<undefined | vscode.TextEdit[]> {
 		const entry = this.liveEntry(document.uri)
 		const client = entry?.client
 		// Un documento que el cliente nunca abrió en su servidor, o un servidor sin ese formateo.
@@ -187,8 +187,8 @@ export class LanguageServers {
 			}),
 		) as Record<string, boolean>
 		const params: DocumentFormattingParams = {
-			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
 			options: client.code2ProtocolConverter.asFormattingOptions(options, fileOptions),
+			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
 		}
 		try {
 			const edits = await send(client, params)
@@ -201,7 +201,7 @@ export class LanguageServers {
 	/** Estado del servidor que atiende un documento, también cuando falló al arrancar. */
 	stateFor(uri: vscode.Uri): ServerState | undefined {
 		const entry = this.entries.get(ownerOf(uri))
-		return entry ? { state: entry.state, resolution: entry.resolution, folder: entry.name, ...(entry.error === undefined ? {} : { error: entry.error }) } : undefined
+		return entry ? { folder: entry.name, resolution: entry.resolution, state: entry.state, ...(entry.error === undefined ? {} : { error: entry.error }) } : undefined
 	}
 
 	/** El cliente global arranca con el primer `.meeko` abierto fuera de las carpetas del workspace. */
@@ -254,14 +254,14 @@ export class LanguageServers {
 			const configuration = vscode.workspace.getConfiguration(meekoSettings, folder?.uri)
 			const local = folder === undefined || folder.uri.scheme === 'file'
 			const resolution = resolveLanguageServer({
-				folders: folder?.uri.scheme === 'file' ? [folder.uri.fsPath] : [],
 				bundled: this.context.asAbsolutePath(bundledServer),
+				folders: folder?.uri.scheme === 'file' ? [folder.uri.fsPath] : [],
 				preferWorkspace: trusted && local && configuration.get<boolean>('languageServer.preferWorkspace', true),
 			})
 			// Sin carpetas, el cliente global atiende todos los esquemas, como siempre hizo una ventana de archivo único.
 			const schemes = folder ? [folder.uri.scheme] : folders.length ? looseSchemes : ['*']
 			const signature = JSON.stringify([resolution.module, resolution.source, resolution.version, trusted, configuration.get<boolean>('languageServer.warmup', true), plan.excluded, schemes])
-			return { plan, folder, name: folder?.name ?? globalKey, trusted, configuration, resolution, schemes, signature }
+			return { configuration, folder, name: folder?.name ?? globalKey, plan, resolution, schemes, signature, trusted }
 		})
 	}
 
@@ -287,20 +287,20 @@ export class LanguageServers {
 	/** Crea la entrada de un cliente y lo arranca; la promesa se resuelve con su primer arranque. */
 	private start(target: ClientTarget): Promise<void> {
 		const entry: ClientEntry = {
+			client: undefined,
+			disposables: [],
+			error: undefined,
+			folder: target.folder,
 			key: target.plan.key,
 			name: target.name,
-			folder: target.folder,
+			ready: Promise.resolve(),
+			resolution: target.resolution,
+			selector: [],
 			signature: target.signature,
 			slot: freeSlot([...this.entries.values()].map((other) => other.slot)),
-			resolution: target.resolution,
-			state: 'starting',
-			error: undefined,
-			client: undefined,
-			selector: [],
 			started: false,
+			state: 'starting',
 			stopping: false,
-			ready: Promise.resolve(),
-			disposables: [],
 		}
 		this.entries.set(entry.key, entry)
 		entry.ready = this.bringUp(entry, target).then(
@@ -335,7 +335,7 @@ export class LanguageServers {
 		if (entry.stopping) return
 		if (entry.resolution.source === 'workspace' && !this.disposed) {
 			const workspacePackage = entry.resolution.version ? `@meekojs/meeko ${entry.resolution.version}` : '@meekojs/meeko'
-			entry.resolution = { module: this.context.asAbsolutePath(bundledServer), source: 'bundled', reason: t('the workspace server of {0} failed to start: {1}', workspacePackage, failure) }
+			entry.resolution = { module: this.context.asAbsolutePath(bundledServer), reason: t('the workspace server of {0} failed to start: {1}', workspacePackage, failure), source: 'bundled' }
 			entry.state = 'starting'
 			try {
 				await this.launch(entry, target)
@@ -354,7 +354,7 @@ export class LanguageServers {
 		this.notify('error', t('The Meeko language server failed to start in "{0}": {1}', entry.name, failure))
 	}
 
-	private notify(kind: 'warning' | 'error', message: string): void {
+	private notify(kind: 'error' | 'warning', message: string): void {
 		const show = kind === 'error' ? vscode.window.showErrorMessage : vscode.window.showWarningMessage
 		void show(message, t('Show Output')).then((choice) => {
 			if (choice) this.output.show()
@@ -365,29 +365,29 @@ export class LanguageServers {
 		const { folder } = target
 		const { resolution } = entry
 		const serverOptions: ServerOptions = {
-			run: { module: resolution.module, transport: TransportKind.ipc, options: { env: { NODE_COMPILE_CACHE: this.compileCache } } },
-			debug: { module: resolution.module, transport: TransportKind.ipc, options: { execArgv: ['--nolazy', `--inspect=${debugPort + entry.slot}`] } },
+			debug: { module: resolution.module, options: { execArgv: ['--nolazy', `--inspect=${debugPort + entry.slot}`] }, transport: TransportKind.ipc },
+			run: { module: resolution.module, options: { env: { NODE_COMPILE_CACHE: this.compileCache } }, transport: TransportKind.ipc },
 		}
 		let fallback: ErrorHandler | undefined
 		entry.selector = target.schemes.map((scheme) => ({ language: meekoLanguageId, scheme, ...(folder ? { pattern: new vscode.RelativePattern(folder, componentPattern) } : {}) }))
 		const clientOptions: LanguageClientOptions = {
 			documentSelector: target.schemes.map((scheme) => ({ language: meekoLanguageId, scheme, ...(folder ? { pattern: { baseUri: folder.uri.toString(), pattern: componentPattern } } : {}) })),
 			...(folder ? { workspaceFolder: folder } : {}),
-			initializationOptions: initializationOptions({ key: entry.key, trusted: target.trusted, configuration: target.configuration }),
-			outputChannel: this.output,
-			// Esta clase informa del fallo y recurre al servidor incluido.
-			initializationFailedHandler: () => false,
 			errorHandler: {
-				error: (error, message, count) => fallback?.error(error, message, count) ?? { action: ErrorAction.Continue },
 				// Un servidor que muere mientras arranca no se reinicia: el arranque falla de inmediato.
 				closed: () => (entry.started && fallback ? fallback.closed() : { action: CloseAction.DoNotRestart, handled: true }),
+				error: (error, message, count) => fallback?.error(error, message, count) ?? { action: ErrorAction.Continue },
 			},
+			// Esta clase informa del fallo y recurre al servidor incluido.
+			initializationFailedHandler: () => false,
+			initializationOptions: initializationOptions({ configuration: target.configuration, key: entry.key, trusted: target.trusted }),
 			middleware: clientMiddleware({
-				key: entry.key,
-				detached: folder === undefined,
 				client: () => entry.client,
+				detached: folder === undefined,
+				key: entry.key,
 				routeDiagnostics: (uri, count) => this.routeDiagnostics(entry, uri, count),
 			}),
+			outputChannel: this.output,
 		}
 		const client = new (folder ? MeekoLanguageClient : DetachedLanguageClient)('meeko', `Meeko (${entry.name})`, serverOptions, clientOptions)
 		fallback = client.createDefaultErrorHandler()

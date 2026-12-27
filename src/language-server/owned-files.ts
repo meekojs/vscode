@@ -1,6 +1,6 @@
 import type { Middleware } from 'vscode-languageclient/node'
 
-type FileMiddleware = Pick<NonNullable<Middleware['workspace']>, 'didCreateFiles' | 'willCreateFiles' | 'didRenameFiles' | 'willRenameFiles' | 'didDeleteFiles' | 'willDeleteFiles'>
+type FileMiddleware = Pick<NonNullable<Middleware['workspace']>, 'didCreateFiles' | 'didDeleteFiles' | 'didRenameFiles' | 'willCreateFiles' | 'willDeleteFiles' | 'willRenameFiles'>
 type FileHandler<Name extends keyof FileMiddleware> = NonNullable<FileMiddleware[Name]>
 type Uri = Parameters<FileHandler<'didCreateFiles'>>[0]['files'][number]
 
@@ -24,10 +24,10 @@ export function ownedFiles(owns: (uri: Uri) => boolean): FileMiddleware {
 	const previous = (file: { readonly oldUri: Uri }): Uri => file.oldUri
 	return {
 		didCreateFiles: guard(itself, Promise.resolve()),
-		willCreateFiles: guard(itself, noEdit),
-		didRenameFiles: guard(previous, Promise.resolve()),
-		willRenameFiles: guard(previous, noEdit),
 		didDeleteFiles: guard(itself, Promise.resolve()),
+		didRenameFiles: guard(previous, Promise.resolve()),
+		willCreateFiles: guard(itself, noEdit),
 		willDeleteFiles: guard(itself, noEdit),
+		willRenameFiles: guard(previous, noEdit),
 	}
 }

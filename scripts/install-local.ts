@@ -24,7 +24,7 @@ function cliEnv(showDeprecations: boolean): NodeJS.ProcessEnv {
 
 if (import.meta.main) {
 	await runMain(async () => {
-		const { values } = parseArgs({ options: { 'use-existing-vsix': { type: 'boolean' }, code: { type: 'string' }, target: { type: 'string' }, 'show-cli-deprecations': { type: 'boolean' } } })
+		const { values } = parseArgs({ options: { code: { type: 'string' }, 'show-cli-deprecations': { type: 'boolean' }, target: { type: 'string' }, 'use-existing-vsix': { type: 'boolean' } } })
 		const cli = codeCli(values.code)
 		if (!cli) throw new StepError(`No se encuentra el CLI de VS Code${values.code ? ` '${values.code}'` : ''}. Añade 'code' al PATH o indica --code <ruta>.`)
 		const target = values.target ? parseTarget(values.target) : hostTarget()
@@ -42,7 +42,7 @@ if (import.meta.main) {
 		const id = `${publisher}.${name}`
 		const env = cliEnv(values['show-cli-deprecations'] === true)
 		run(cli, ['--install-extension', vsix, '--force'], { env, failure: 'Falló la instalación local en VS Code.' })
-		const location = run(cli, ['--locate-extension', id], { env, capture: true, failure: 'No se puede localizar la extensión instalada.' }).trim().split(/\r?\n/).at(-1)
+		const location = run(cli, ['--locate-extension', id], { capture: true, env, failure: 'No se puede localizar la extensión instalada.' }).trim().split(/\r?\n/).at(-1)
 		if (!location) throw new StepError('No se puede localizar la extensión instalada.')
 		const installedGrammar = join(location, grammarPath)
 		if (!existsSync(installedGrammar)) throw new StepError('No se encuentra la gramática instalada.')

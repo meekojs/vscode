@@ -19,7 +19,7 @@ before(async () => {
 })
 
 after(async () => {
-	await rm(root, { recursive: true, force: true })
+	await rm(root, { force: true, recursive: true })
 })
 
 const relative = (file: ScaffoldFile | string): string => {
@@ -132,19 +132,19 @@ test('generated files indent with a tab or with the configured spaces', () => {
 })
 
 test('an existing file blocks the scaffold unless the content is appended to it', () => {
-	const created: ScaffoldFile = { path: '/project/a.ts', content: 'a' }
-	const added: ScaffoldFile = { path: '/project/schemas.ts', content: 'b', append: true }
+	const created: ScaffoldFile = { content: 'a', path: '/project/a.ts' }
+	const added: ScaffoldFile = { append: true, content: 'b', path: '/project/schemas.ts' }
 	const exists = (path: string) => path !== '/project/free.ts'
 	assert.equal(takenFile([created, added], exists), created)
 	assert.equal(takenFile([added], exists), undefined)
-	assert.equal(takenFile([{ path: '/project/free.ts', content: '' }, added], exists), undefined)
+	assert.equal(takenFile([{ content: '', path: '/project/free.ts' }, added], exists), undefined)
 	assert.equal(takenFile([]), undefined)
 	// The default check reads the disk.
-	assert.equal(takenFile([{ path: join(root, 'package.json'), content: '' }])?.path, join(root, 'package.json'))
-	assert.equal(takenFile([{ path: join(root, 'nothing-here.ts'), content: '' }]), undefined)
+	assert.equal(takenFile([{ content: '', path: join(root, 'package.json') }])?.path, join(root, 'package.json'))
+	assert.equal(takenFile([{ content: '', path: join(root, 'nothing-here.ts') }]), undefined)
 })
 
 test('appended content goes after what the file had; a new file ignores it', () => {
-	assert.equal(writtenContent({ path: 'schemas.ts', content: '\nexport const b = 1;\n', append: true }, 'export const a = 1;\n'), 'export const a = 1;\n\nexport const b = 1;\n')
-	assert.equal(writtenContent({ path: 'new.ts', content: 'fresh\n' }, 'stale'), 'fresh\n')
+	assert.equal(writtenContent({ append: true, content: '\nexport const b = 1;\n', path: 'schemas.ts' }, 'export const a = 1;\n'), 'export const a = 1;\n\nexport const b = 1;\n')
+	assert.equal(writtenContent({ content: 'fresh\n', path: 'new.ts' }, 'stale'), 'fresh\n')
 })

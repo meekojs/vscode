@@ -4,7 +4,7 @@ import { asRecord } from '../shared/values'
  * Funciones propias que un servidor anuncia en `capabilities.experimental.meeko`. Una petición que el
  * servidor no anuncia no se le envía: los servidores hasta `@meekojs/meeko` 2.8.0 no anuncian ninguna.
  */
-export type MeekoFeature = 'scriptReferences' | 'scriptRename' | 'componentDrop' | 'reactivityDependencies'
+export type MeekoFeature = 'componentDrop' | 'reactivityDependencies' | 'scriptReferences' | 'scriptRename'
 
 /**
  * Si el resultado de `initialize` de un servidor anuncia `feature`.
@@ -12,7 +12,7 @@ export type MeekoFeature = 'scriptReferences' | 'scriptRename' | 'componentDrop'
  * @example
  * announces({ experimental: { meeko: { scriptRename: true } } }, 'scriptRename') // true
  */
-export function announces(capabilities: { readonly experimental?: unknown } | undefined, feature: MeekoFeature): boolean {
+export function announces(capabilities: undefined | { readonly experimental?: unknown }, feature: MeekoFeature): boolean {
 	return asRecord(asRecord(capabilities?.experimental)?.['meeko'])?.[feature] === true
 }
 

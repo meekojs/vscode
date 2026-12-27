@@ -42,9 +42,9 @@ export interface LiveChange {
 export interface BridgeConnectionOptions {
 	/** Ruta de un descriptor `.meeko/dev/editor-bridge-<puerto>.json`. */
 	descriptor: string
-	onState(connected: boolean): void
-	onChange(change: LiveChange): void
 	log?(message: string): void
+	onChange(change: LiveChange): void
+	onState(connected: boolean): void
 	/** Esperas entre reintentos mientras el descriptor exista; por defecto de 1 a 10 s. */
 	retryDelays?: readonly number[]
 }
@@ -56,7 +56,7 @@ export interface BridgeConnectionOptions {
  */
 export class BridgeConnection {
 	readonly signals = new Map<string, EditorLiveSignal>()
-	private current: { url: URL; token: string; request: ClientRequest } | undefined
+	private current: undefined | { request: ClientRequest; token: string; url: URL }
 	private connected = false
 	private disposed = false
 	private attempt = 0
@@ -162,7 +162,7 @@ export class BridgeConnection {
 		const request = httpRequest(
 			endpoint(url, 'events'),
 			{
-				headers: { authorization: `Bearer ${token}`, accept: 'text/event-stream' },
+				headers: { accept: 'text/event-stream', authorization: `Bearer ${token}` },
 			},
 			(response) => {
 				if (response.statusCode !== 200) {
@@ -190,7 +190,7 @@ export class BridgeConnection {
 			this.lost(generation)
 		})
 		request.end()
-		this.current = { url, token, request }
+		this.current = { request, token, url }
 	}
 
 	private lost(generation: number): void {
@@ -221,14 +221,14 @@ export class BridgeConnection {
 	/** Envía `setSignal` al navegador que tiene montada la señal. */
 	async setSignal(id: string, value: unknown): Promise<EditorCommandResult> {
 		const current = this.current
-		if (!current || !this.connected) return { ok: false, error: t('Meeko live is not connected') }
-		const body = JSON.stringify({ type: 'setSignal', id, value })
+		if (!current || !this.connected) return { error: t('Meeko live is not connected'), ok: false }
+		const body = JSON.stringify({ id, type: 'setSignal', value })
 		return new Promise<EditorCommandResult>((done) => {
 			const request = httpRequest(
 				endpoint(current.url, 'command'),
 				{
+					headers: { authorization: `Bearer ${current.token}`, 'content-length': Buffer.byteLength(body), 'content-type': 'application/json' },
 					method: 'POST',
-					headers: { authorization: `Bearer ${current.token}`, 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) },
 				},
 				(response) => {
 					let text = ''
@@ -239,14 +239,14 @@ export class BridgeConnection {
 					response.on('end', () => {
 						try {
 							const result = JSON.parse(text) as EditorCommandResult
-							done(result.ok === true ? { ok: true } : { ok: false, error: typeof result.error === 'string' ? result.error : `HTTP ${response.statusCode}` })
+							done(result.ok === true ? { ok: true } : { error: typeof result.error === 'string' ? result.error : `HTTP ${response.statusCode}`, ok: false })
 						} catch {
-							done({ ok: false, error: `HTTP ${response.statusCode}` })
+							done({ error: `HTTP ${response.statusCode}`, ok: false })
 						}
 					})
 				},
 			)
-			request.on('error', (error) => done({ ok: false, error: error.message }))
+			request.on('error', (error) => done({ error: error.message, ok: false }))
 			request.setTimeout(commandTimeout, () => request.destroy(new Error(t('The request timed out'))))
 			request.end(body)
 		})

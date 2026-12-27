@@ -22,7 +22,7 @@ export function registerAutoClosingTags(client: (uri: vscode.Uri) => LanguageCli
 	const listener = vscode.workspace.onDidChangeTextDocument((event) => {
 		const { document } = event
 		const reason = event.reason === vscode.TextDocumentChangeReason.Undo ? 'undo' : event.reason === vscode.TextDocumentChangeReason.Redo ? 'redo' : undefined
-		const change = tagCloseTrigger({ languageId: document.languageId, reason, changes: event.contentChanges })
+		const change = tagCloseTrigger({ changes: event.contentChanges, languageId: document.languageId, reason })
 		if (!change) return
 		const editor = vscode.window.activeTextEditor
 		if (!editor || editor.document !== document) return
@@ -34,21 +34,21 @@ export function registerAutoClosingTags(client: (uri: vscode.Uri) => LanguageCli
 			const current = client(document.uri)
 			if (!current) return
 			void current
-				.sendRequest<string | null>(tagCompletionRequest, {
-					textDocument: { uri: document.uri.toString() },
+				.sendRequest<null | string>(tagCompletionRequest, {
 					position: current.code2ProtocolConverter.asPosition(position),
+					textDocument: { uri: document.uri.toString() },
 				})
 				.then(
 					async (snippet) => {
 						const active = vscode.window.activeTextEditor
 						// Se siguió escribiendo o el cursor salió de la etiqueta: el cierre acabaría en un sitio equivocado.
 						const applies = tagCloseApplies({
-							snippet,
-							sameDocument: active?.document === document,
-							requestedVersion: version,
 							currentVersion: document.version,
-							requestedPosition: position,
 							cursor: active?.selection.active,
+							requestedPosition: position,
+							requestedVersion: version,
+							sameDocument: active?.document === document,
+							snippet,
 						})
 						if (!snippet || !active || !applies) return
 						await active.insertSnippet(new vscode.SnippetString(snippet), position)

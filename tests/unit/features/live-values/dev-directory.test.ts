@@ -26,11 +26,11 @@ function watched(context: TestContext) {
 	const watcher = new DevDirectory(directory, { found: (path) => push(`+${basename(path)}`), gone: (path) => push(`-${basename(path)}`) })
 	context.after(() => watcher.dispose())
 	return {
-		directory,
 		dev,
+		directory,
 		events,
-		watcher,
 		next: async (): Promise<string> => events.shift() ?? new Promise((resolve) => waiting.push(resolve)),
+		watcher,
 		/** Como `meeko dev`: escribe un temporal y lo renombra. */
 		write: (name: string, text = '{}'): void => {
 			writeFileSync(join(dev, `${name}.tmp`), text)

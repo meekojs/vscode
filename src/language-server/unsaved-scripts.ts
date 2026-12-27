@@ -1,14 +1,14 @@
 /** Texto de un script con cambios sin guardar, tal como lo recibe el servidor. */
 export interface ScriptText {
-	readonly uri: string
 	readonly text: string
+	readonly uri: string
 }
 
 /** Lo que hay que saber de un documento abierto para decidir si se envía. */
 export interface OpenDocument {
-	readonly uri: { readonly scheme: string; readonly path: string; toString(): string }
-	readonly isDirty: boolean
 	getText(): string
+	readonly isDirty: boolean
+	readonly uri: { readonly path: string; readonly scheme: string; toString(): string }
 }
 
 /** Archivos TypeScript y JavaScript que un `.meeko` puede importar. */
@@ -22,7 +22,7 @@ const scriptPath = /\.[cm]?[jt]s$/i
  * @param inWorkspace Si un documento está en alguna carpeta del workspace.
  */
 export function unsavedScripts<Document extends OpenDocument>(documents: readonly Document[], inWorkspace: (document: Document) => boolean): ScriptText[] {
-	return documents.filter((document) => document.isDirty && document.uri.scheme === 'file' && scriptPath.test(document.uri.path) && inWorkspace(document)).map((document) => ({ uri: document.uri.toString(), text: document.getText() }))
+	return documents.filter((document) => document.isDirty && document.uri.scheme === 'file' && scriptPath.test(document.uri.path) && inWorkspace(document)).map((document) => ({ text: document.getText(), uri: document.uri.toString() }))
 }
 
 /** Peticiones en las que el servidor lee los scripts del proyecto y acepta el campo `documents`. */

@@ -97,11 +97,14 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 	// Un servidor de workspace antiguo no tiene zonas; responde a la petición con un error, que se muestra como sin zonas.
 	zones = new ExecutionZoneDecorations(context.extensionUri, (uri) => {
 		const client = servers?.clientFor(vscode.Uri.parse(uri))
-		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
+		return client ? client.sendRequest<null | { zones: ExecutionZoneItem[] }>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
 	})
 	const ready = refresh()
 	const live = registerLiveValues(context, output)
 	return {
+		executionZones: (uri) => zones?.applied.get(uri.toString()),
+		live,
+		reactivityDependencies: (uri) => reactivity.shown(uri),
 		ready,
 		get server() {
 			return servers?.first
@@ -111,9 +114,6 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 		get status() {
 			return status.current()
 		},
-		executionZones: (uri) => zones?.applied.get(uri.toString()),
-		reactivityDependencies: (uri) => reactivity.shown(uri),
-		live,
 	}
 }
 

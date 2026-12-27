@@ -241,7 +241,7 @@ exports.run = async function run() {
 	const help = await vscode.commands.executeCommand('vscode.executeSignatureHelpProvider', uri, document.positionAt(source.indexOf('signal(0)') + 'signal('.length))
 	assert.ok(help?.signatures?.length, 'Ayuda de firma de signal')
 
-	const formatting = await vscode.commands.executeCommand('vscode.executeFormatDocumentProvider', uri, { tabSize: 2, insertSpaces: true })
+	const formatting = await vscode.commands.executeCommand('vscode.executeFormatDocumentProvider', uri, { insertSpaces: true, tabSize: 2 })
 	assert.ok(formatting?.length, 'Formato de la sección TypeScript')
 	assert.equal(vscode.workspace.textDocuments.filter((item) => item.isUntitled && ['html', 'css'].includes(item.languageId)).length, 0, 'El formateador no debe abrir documentos HTML/CSS temporales')
 	let formatted = source
@@ -250,7 +250,7 @@ exports.run = async function run() {
 		const end = document.offsetAt(edit.range.end)
 		formatted = formatted.slice(0, start) + edit.newText + formatted.slice(end)
 	}
-	assert.ok(formatted.includes('const count = signal(0);'), `Resultado del formato TypeScript: ${JSON.stringify(formatted.slice(0, 150))}, ediciones=${JSON.stringify(formatting.map((item) => ({ start: document.offsetAt(item.range.start), end: document.offsetAt(item.range.end), text: item.newText })))}`)
+	assert.ok(formatted.includes('const count = signal(0);'), `Resultado del formato TypeScript: ${JSON.stringify(formatted.slice(0, 150))}, ediciones=${JSON.stringify(formatting.map((item) => ({ end: document.offsetAt(item.range.end), start: document.offsetAt(item.range.start), text: item.newText })))}`)
 	assert.ok(formatted.includes('color: red;'), 'Formato de la sección CSS')
 	assert.ok(formatted.includes('class="counter"'), 'Formato de la sección HTML')
 	assert.ok(!formatted.includes('<button  class='), 'El formato HTML debe normalizar el espacio entre atributos')
@@ -288,7 +288,7 @@ exports.run = async function run() {
 	const semanticUri = vscode.Uri.file(path.join(process.env.MEEKO_HOST_CONSUMER, 'Semantic.meeko'))
 	const semanticDocument = await vscode.workspace.openTextDocument(semanticUri)
 	const semanticSource = semanticDocument.getText()
-	assert.equal(vscode.workspace.getConfiguration('editor', { uri: semanticUri, languageId: 'meeko' }).get('semanticHighlighting.enabled'), true)
+	assert.equal(vscode.workspace.getConfiguration('editor', { languageId: 'meeko', uri: semanticUri }).get('semanticHighlighting.enabled'), true)
 	const legend = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokensLegend', semanticUri)
 	const semantic = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', semanticUri)
 	assert.ok(legend && semantic?.data?.length, 'El documento debe recibir tokens semánticos')
@@ -301,11 +301,11 @@ exports.run = async function run() {
 			line += lineDelta
 			character = lineDelta === 0 ? character + result.data[index + 1] : result.data[index + 1]
 			entries.push({
-				line,
 				character,
 				length: result.data[index + 2],
-				type: legend.tokenTypes[result.data[index + 3]],
+				line,
 				modifiers: legend.tokenModifiers.filter((_, bit) => (result.data[index + 4] & (1 << bit)) !== 0),
+				type: legend.tokenTypes[result.data[index + 3]],
 			})
 		}
 		return entries
@@ -421,7 +421,7 @@ exports.run = async function run() {
 	for (let index = 0; index < zonesTokens.data.length; index += 5) {
 		line += zonesTokens.data[index]
 		character = zonesTokens.data[index] === 0 ? character + zonesTokens.data[index + 1] : zonesTokens.data[index + 1]
-		found.push({ line, character, modifiers: zonesLegend.tokenModifiers.filter((_, bit) => (zonesTokens.data[index + 4] & (1 << bit)) !== 0) })
+		found.push({ character, line, modifiers: zonesLegend.tokenModifiers.filter((_, bit) => (zonesTokens.data[index + 4] & (1 << bit)) !== 0) })
 	}
 	const modifiersAt = (position) => found.find((token) => token.line === position.line && token.character === position.character)?.modifiers ?? []
 	assert.deepEqual(

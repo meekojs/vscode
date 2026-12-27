@@ -16,21 +16,21 @@ const suiteTimeout = 20 * 60_000
 
 /** Lo que una suite abre en VS Code. */
 interface Launch {
-	/** Carpeta o archivo `.code-workspace`. */
-	readonly workspace: string
-	/** Perfil de VS Code; por defecto, uno vacío. */
-	readonly userData?: string
 	/** Variables que lee la suite. */
 	readonly env?: Readonly<Record<string, string>>
+	/** Perfil de VS Code; por defecto, uno vacío. */
+	readonly userData?: string
+	/** Carpeta o archivo `.code-workspace`. */
+	readonly workspace: string
 }
 
 interface Suite {
 	/** Módulo de `tests/host/` que exporta `run`. */
 	readonly entry: string
-	/** Abre el workspace en modo restringido. */
-	readonly restricted?: boolean
 	/** Escribe los archivos de la suite en su directorio temporal. */
 	prepare(root: string): Launch
+	/** Abre el workspace en modo restringido. */
+	readonly restricted?: boolean
 }
 
 /** Una variable que prepara `isolated.ts`. */
@@ -43,11 +43,11 @@ function required(name: string): string {
 /** Una carpeta cuyo `@meekojs/meeko` es `contract-server.cjs`, que anuncia sus funciones según `version`. */
 function contractFolder(folder: string, version: string): Record<string, string> {
 	return {
+		[`${folder}/Card.meeko`]: '<script lang="ts">\nconst a = shared\nconst b = a\n</script>\n<template>{b}</template>\n',
+		[`${folder}/node_modules/@meekojs/meeko/dist/language-server/main.js`]: readFileSync(join(import.meta.dirname, 'contract-server.cjs'), 'utf8'),
+		[`${folder}/node_modules/@meekojs/meeko/package.json`]: JSON.stringify({ bin: { 'meeko-language-server': './dist/language-server/main.js' }, name: '@meekojs/meeko', version }),
 		[`${folder}/package.json`]: '{"private":true,"type":"module"}\n',
 		[`${folder}/shared.ts`]: 'export const shared = 1\nexport const copy = shared\n',
-		[`${folder}/Card.meeko`]: '<script lang="ts">\nconst a = shared\nconst b = a\n</script>\n<template>{b}</template>\n',
-		[`${folder}/node_modules/@meekojs/meeko/package.json`]: JSON.stringify({ name: '@meekojs/meeko', version, bin: { 'meeko-language-server': './dist/language-server/main.js' } }),
-		[`${folder}/node_modules/@meekojs/meeko/dist/language-server/main.js`]: readFileSync(join(import.meta.dirname, 'contract-server.cjs'), 'utf8'),
 	}
 }
 
@@ -68,21 +68,21 @@ const suites: Readonly<Record<string, Suite>> = {
 		entry: 'css.cjs',
 		prepare(root) {
 			const workspace = writeFiles(join(root, 'consumer'), {
-				'package.json': '{"private":true,"type":"module"}\n',
-				'meeko.config.ts': 'throw new Error("CSS must not execute config"); export default {}\n',
 				// Ajustes de completado que ya no existen: la extensión no debe hacerles caso.
-				'.vscode/settings.json': JSON.stringify({ 'meeko.languageServer.preferWorkspace': false, 'meeko.classes.completion': 'on', 'meeko.cssVariables.completion': true }),
+				'.vscode/settings.json': JSON.stringify({ 'meeko.classes.completion': 'on', 'meeko.cssVariables.completion': true, 'meeko.languageServer.preferWorkspace': false }),
+				'app/components/Example.meeko': '<template><p class="" style="color: var(--meeko-host-inverted)">Example</p></template><style>.example { color: var(--meeko-host-inverted); }</style>\n',
 				'app/styles/main.css': '@import "./tokens.css"; @import "./utilities/variant.css";\n',
 				'app/styles/tokens.css': '@theme { --meeko-host-inverted: #123456; }\n',
 				'app/styles/utilities/variant.css': '@utility inverted { color: var(--meeko-host-inverted); }\n',
-				'app/components/Example.meeko': '<template><p class="" style="color: var(--meeko-host-inverted)">Example</p></template><style>.example { color: var(--meeko-host-inverted); }</style>\n',
+				'meeko.config.ts': 'throw new Error("CSS must not execute config"); export default {}\n',
+				'package.json': '{"private":true,"type":"module"}\n',
 			})
-			return { workspace, env: { MEEKO_HOST_CONSUMER: workspace } }
+			return { env: { MEEKO_HOST_CONSUMER: workspace }, workspace }
 		},
 	},
 	language: {
 		entry: 'index.cjs',
-		prepare: () => ({ workspace: process.env['MEEKO_HOST_WORKSPACE'] ?? required('MEEKO_HOST_CONSUMER'), userData: required('MEEKO_HOST_DATA') }),
+		prepare: () => ({ userData: required('MEEKO_HOST_DATA'), workspace: process.env['MEEKO_HOST_WORKSPACE'] ?? required('MEEKO_HOST_CONSUMER') }),
 	},
 	snippets: {
 		entry: 'snippets.cjs',
@@ -91,28 +91,28 @@ const suites: Readonly<Record<string, Suite>> = {
 				'User/settings.json': JSON.stringify({ 'editor.snippetSuggestions': 'inline', 'editor.tabCompletion': 'off' }),
 				// Fragmentos propios del usuario, con prefijos parecidos a los de la extensión.
 				'User/snippets/meeko.json': JSON.stringify({
-					'User component': { prefix: 'mc', body: ['<template>user</template>'] },
-					'User signal': { prefix: 'ms', body: ['user-signal'] },
+					'User component': { body: ['<template>user</template>'], prefix: 'mc' },
+					'User signal': { body: ['user-signal'], prefix: 'ms' },
 				}),
-				'User/snippets/script.code-snippets': JSON.stringify({ 'User script snippet': { scope: 'typescript', prefix: 'muser', body: ['user-script'] } }),
+				'User/snippets/script.code-snippets': JSON.stringify({ 'User script snippet': { body: ['user-script'], prefix: 'muser', scope: 'typescript' } }),
 			})
-			return { workspace: writeFiles(join(root, 'workspace'), {}), userData }
+			return { userData, workspace: writeFiles(join(root, 'workspace'), {}) }
 		},
 	},
 	untrusted: {
 		entry: 'untrusted.cjs',
-		restricted: true,
 		prepare(root) {
 			const userData = writeFiles(join(root, 'user-data'), {
-				'User/settings.json': JSON.stringify({ 'security.workspace.trust.enabled': true, 'security.workspace.trust.startupPrompt': 'never', 'meeko.languageServer.preferWorkspace': true, 'meeko.live.enabled': true }),
+				'User/settings.json': JSON.stringify({ 'meeko.languageServer.preferWorkspace': true, 'meeko.live.enabled': true, 'security.workspace.trust.enabled': true, 'security.workspace.trust.startupPrompt': 'never' }),
 			})
 			const workspace = writeFiles(join(root, 'workspace'), {
 				'Counter.meeko': '<script lang="ts">const count: number = "bad";</script><template><p>{count}</p></template>',
-				'node_modules/@meekojs/meeko/package.json': JSON.stringify({ name: '@meekojs/meeko', version: '99.0.0-test', bin: { 'meeko-language-server': './dist/language-server/main.js' } }),
 				'node_modules/@meekojs/meeko/dist/language-server/main.js': "throw new Error('Untrusted workspace server was started');\n",
+				'node_modules/@meekojs/meeko/package.json': JSON.stringify({ bin: { 'meeko-language-server': './dist/language-server/main.js' }, name: '@meekojs/meeko', version: '99.0.0-test' }),
 			})
-			return { workspace, userData }
+			return { userData, workspace }
 		},
+		restricted: true,
 	},
 	virtual: {
 		entry: 'virtual.cjs',
@@ -122,7 +122,7 @@ const suites: Readonly<Record<string, Suite>> = {
 
 /** Prepara y ejecuta una suite en `root`. */
 async function runSuite(suite: Suite, root: string): Promise<void> {
-	const { workspace, userData = join(root, 'user-data'), env = {} } = suite.prepare(root)
+	const { env = {}, userData = join(root, 'user-data'), workspace } = suite.prepare(root)
 	const executable = process.env['MEEKO_HOST_VSCODE'] ?? (process.platform === 'win32' ? findVSCode() : undefined)
 	const extension = process.env['MEEKO_HOST_EXTENSION'] ?? projectRoot
 	const entry = join(import.meta.dirname, suite.entry)
@@ -131,8 +131,8 @@ async function runSuite(suite: Suite, root: string): Promise<void> {
 		await runTests({
 			...(executable ? { vscodeExecutablePath: executable } : { version: 'stable' }),
 			extensionDevelopmentPath: extension,
-			extensionTestsPath: entry,
 			extensionTestsEnv: env,
+			extensionTestsPath: entry,
 			launchArgs: [...launchArgs, '--disable-workspace-trust'],
 		})
 		return
@@ -146,5 +146,5 @@ await runMain(async () => {
 	const name = process.argv[2] ?? ''
 	const suite = Object.hasOwn(suites, name) ? suites[name] : undefined
 	if (!suite) throw new StepError(`Suite desconocida: «${name}». Usa una de ${Object.keys(suites).join(', ')}.`)
-	await withTemporaryDirectory({ prefix: `meeko-${name}-`, base: shortTemporaryBase() }, (root) => runSuite(suite, root))
+	await withTemporaryDirectory({ base: shortTemporaryBase(), prefix: `meeko-${name}-` }, (root) => runSuite(suite, root))
 })

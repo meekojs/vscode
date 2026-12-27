@@ -6,14 +6,14 @@ import { RequestType } from 'vscode-languageclient/node'
 import { renameOutcome } from './rename-outcome'
 
 const scriptReferencesRequest = new RequestType<ReferenceParams, Location[] | null, void>('meeko/scriptReferences')
-const scriptRenameRequest = new RequestType<RenameParams, WorkspaceEdit | null, void>('meeko/scriptRename')
+const scriptRenameRequest = new RequestType<RenameParams, null | WorkspaceEdit, void>('meeko/scriptRename')
 
 /** El cliente del servidor que atiende un documento y anuncia la función, si lo hay. */
 type FeatureClient = (uri: vscode.Uri) => LanguageClient | undefined
 
 /** Los scripts de unas carpetas del workspace. */
 export function scriptSelector(folders: readonly vscode.WorkspaceFolder[]): vscode.DocumentFilter[] {
-	return folders.flatMap((folder) => ['typescript', 'javascript'].map((language) => ({ language, scheme: 'file', pattern: new vscode.RelativePattern(folder, '**/*') })))
+	return folders.flatMap((folder) => ['typescript', 'javascript'].map((language) => ({ language, pattern: new vscode.RelativePattern(folder, '**/*'), scheme: 'file' })))
 }
 
 /** Añade los usos en `.meeko` a las referencias de un `.ts`; VS Code las suma a las de TypeScript. */
@@ -48,12 +48,12 @@ class ScriptRenameProvider implements vscode.RenameProvider {
 	 * validaría la posición. La respuesta es la de TypeScript, así que el cuadro no cambia: aparece en los
 	 * mismos sitios, con el mismo texto y los mismos motivos de rechazo.
 	 */
-	async prepareRename(document: vscode.TextDocument, position: vscode.Position): Promise<{ range: vscode.Range; placeholder: string } | undefined> {
+	async prepareRename(document: vscode.TextDocument, position: vscode.Position): Promise<undefined | { placeholder: string; range: vscode.Range }> {
 		const key = `${document.uri.toString()}#${position.line}:${position.character}`
 		if (this.probing.delete(key) || !this.clientFor(document.uri)) return undefined
 		this.probing.add(key)
 		try {
-			return await vscode.commands.executeCommand<{ range: vscode.Range; placeholder: string } | undefined>('vscode.prepareRename', document.uri, position)
+			return await vscode.commands.executeCommand<undefined | { placeholder: string; range: vscode.Range }>('vscode.prepareRename', document.uri, position)
 		} catch {
 			// VS Code pregunta después a TypeScript, que da el motivo del rechazo.
 			return undefined
@@ -62,13 +62,13 @@ class ScriptRenameProvider implements vscode.RenameProvider {
 		}
 	}
 
-	async provideRenameEdits(document: vscode.TextDocument, position: vscode.Position, newName: string, token: vscode.CancellationToken): Promise<vscode.WorkspaceEdit | undefined> {
+	async provideRenameEdits(document: vscode.TextDocument, position: vscode.Position, newName: string, token: vscode.CancellationToken): Promise<undefined | vscode.WorkspaceEdit> {
 		const client = this.clientFor(document.uri)
 		if (!client) return undefined
 		const params = {
-			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
-			position: client.code2ProtocolConverter.asPosition(position),
 			newName,
+			position: client.code2ProtocolConverter.asPosition(position),
+			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
 		}
 		const outcome = await renameOutcome(client.sendRequest(scriptRenameRequest, params, token))
 		if (outcome.kind === 'yield' || token.isCancellationRequested) return undefined

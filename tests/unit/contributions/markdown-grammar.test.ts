@@ -16,14 +16,14 @@ const markdownFixture = {
 	repository: {
 		block: {
 			patterns: [
-				{ name: 'comment.block.html', begin: '<!--', end: '-->' },
-				{ name: 'markup.heading.markdown', match: '(^|\\G)#{1,6} .*$' },
-				{ name: 'markup.list.markdown', begin: '(^|\\G)( *)([-*]) ', while: '(^|\\G)( {2,}|$)', patterns: [{ include: '#block' }] },
+				{ begin: '<!--', end: '-->', name: 'comment.block.html' },
+				{ match: '(^|\\G)#{1,6} .*$', name: 'markup.heading.markdown' },
+				{ begin: '(^|\\G)( *)([-*]) ', name: 'markup.list.markdown', patterns: [{ include: '#block' }], while: '(^|\\G)( {2,}|$)' },
 				{
-					name: 'markup.fenced_code.block.markdown',
 					begin: '(^|\\G)(\\s*)(`{3,}|~{3,}).*$',
 					end: '(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$',
-					patterns: [{ begin: '(^|\\G)(\\s*)(.*)', while: '(^|\\G)(?!\\s*([`~]{3,})\\s*$)', contentName: 'meta.embedded.block.other' }],
+					name: 'markup.fenced_code.block.markdown',
+					patterns: [{ begin: '(^|\\G)(\\s*)(.*)', contentName: 'meta.embedded.block.other', while: '(^|\\G)(?!\\s*([`~]{3,})\\s*$)' }],
 				},
 			],
 		},
@@ -35,14 +35,14 @@ const embeddedGrammars = new Map<string, IRawGrammar>([
 	fixture('text.html.markdown', markdownFixture),
 	fixture('source.ts', {
 		patterns: [
-			{ name: 'comment.block.ts', begin: '/\\*', end: '\\*/' },
-			{ name: 'string.template.ts', begin: '`', end: '`' },
-			{ name: 'keyword.control.ts', match: '\\bconst\\b' },
+			{ begin: '/\\*', end: '\\*/', name: 'comment.block.ts' },
+			{ begin: '`', end: '`', name: 'string.template.ts' },
+			{ match: '\\bconst\\b', name: 'keyword.control.ts' },
 		],
 		repository: { type: { patterns: [] } },
 	}),
 	fixture('text.html.basic', { patterns: [] }),
-	fixture('source.css', { patterns: [{ name: 'support.type.property-name.css', match: '\\bcolor\\b' }] }),
+	fixture('source.css', { patterns: [{ match: '\\bcolor\\b', name: 'support.type.property-name.css' }] }),
 ])
 
 const load = () => loadMarkdownGrammar((scope) => embeddedGrammars.get(scope))

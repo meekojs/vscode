@@ -39,11 +39,11 @@ const meekoDirectoryOf = (uri: vscode.Uri): string => dirname(dirname(uri.fsPath
 /** Estado observable de los valores en vivo, para las pruebas del host de VS Code. */
 export interface MeekoLiveApi {
 	readonly connected: boolean
-	/** Texto de la barra de estado, o `undefined` si está oculta. */
-	readonly status: string | undefined
 	readonly connections: number
 	decorations(uri: vscode.Uri): LiveDecoration[]
 	signals(uri: vscode.Uri): EditorLiveSignal[]
+	/** Texto de la barra de estado, o `undefined` si está oculta. */
+	readonly status: string | undefined
 }
 
 /**
@@ -85,7 +85,7 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 	const entries = (): LiveEntry[] => {
 		const all: LiveEntry[] = []
 		for (const [key, connection] of connections) {
-			for (const signal of connection.signals.values()) all.push({ key, connection, signal })
+			for (const signal of connection.signals.values()) all.push({ connection, key, signal })
 		}
 		return all
 	}
@@ -133,12 +133,12 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		if (!connection) {
 			connection = new BridgeConnection({
 				descriptor: key,
+				log: (message) => output.debug(message),
+				onChange: (change) => decorations.changed(change),
 				onState: (connected) => {
 					output.info(`Meeko live: ${connected ? 'conectado a' : 'desconectado de'} ${connection?.url ?? key}`)
 					updateStatus()
 				},
-				onChange: (change) => decorations.changed(change),
-				log: (message) => output.debug(message),
 			})
 			connections.set(key, connection)
 			updateStatus()
@@ -348,9 +348,6 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 		get connections() {
 			return connections.size
 		},
-		get status() {
-			return statusVisible ? status.text : undefined
-		},
 		decorations: (uri) => (workspacePath(uri) !== undefined ? decorations.shown(uri) : []),
 		signals: (uri) =>
 			workspacePath(uri) === undefined
@@ -360,5 +357,8 @@ export function registerLiveValues(context: vscode.ExtensionContext, output: vsc
 						uri.fsPath,
 						caseInsensitive,
 					).flatMap((group) => group.signals),
+		get status() {
+			return statusVisible ? status.text : undefined
+		},
 	}
 }

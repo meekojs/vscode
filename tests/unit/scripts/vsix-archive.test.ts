@@ -8,7 +8,7 @@ import { temporaryFolder } from '../../support/temporary.ts'
 import { zip } from '../../support/zip.ts'
 
 test('the VSIX reader lists entries, reads their content and marks the TypeScript binary executable', () => {
-	const archive = zip([{ name: 'extension/node_modules/@typescript/typescript-linux-x64/lib/tsc', content: 'binary', mode: 0o644 }])
+	const archive = zip([{ content: 'binary', mode: 0o644, name: 'extension/node_modules/@typescript/typescript-linux-x64/lib/tsc' }])
 	const [entry] = zipEntries(archive)
 	assert.equal(entry?.mode, 0o644)
 	assert.equal(zipEntry(archive, entry!.name)?.toString(), 'binary')

@@ -17,7 +17,7 @@
  */
 
 /** Valor que puede sustituir a un marcador `{n}`. */
-export type TranslationArgument = string | number | boolean
+export type TranslationArgument = boolean | number | string
 
 /** Firma de `vscode.l10n.t` con argumentos posicionales. */
 export type Translator = (message: string, ...args: TranslationArgument[]) => string

@@ -88,12 +88,12 @@ exports.run = async function run() {
 	const script = await vscode.window.showTextDocument(uri(site, 'shared.ts'))
 	await script.edit((edit) => edit.insert(new vscode.Position(2, 0), '// unsaved\n'))
 	await askAll(site)
-	for (const method of ['meeko/scriptReferences', ...standard]) assert.deepEqual(sent(site, method), [{ uri: script.document.uri.toString(), text: script.document.getText() }], method)
+	for (const method of ['meeko/scriptReferences', ...standard]) assert.deepEqual(sent(site, method), [{ text: script.document.getText(), uri: script.document.uri.toString() }], method)
 	await askAll(old)
 	for (const method of standard) assert.equal(sent(old, method), undefined, `${method} without announced features`)
 
 	// Un solo formateador de cada tipo por documento, también en la carpeta anidada.
-	const options = { tabSize: 2, insertSpaces: false }
+	const options = { insertSpaces: false, tabSize: 2 }
 	for (const folder of [site, nested]) {
 		const card = uri(folder, 'Card.meeko')
 		await vscode.workspace.openTextDocument(card)

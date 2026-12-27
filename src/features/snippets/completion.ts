@@ -8,9 +8,9 @@ import { meekoLanguageId } from '../../shared/meeko'
 import { snippetContextAt } from './context'
 
 interface SnippetDefinition {
-	readonly prefix: string | readonly string[]
 	readonly body: readonly string[]
 	readonly description: string
+	readonly prefix: readonly string[] | string
 }
 
 const definitions: Record<SnippetContext, Readonly<Record<string, SnippetDefinition>>> = { script: scriptSnippets, template: templateSnippets }
@@ -27,7 +27,7 @@ function completionItems(context: SnippetContext): vscode.CompletionItem[] {
 	return Object.entries(definitions[context]).flatMap(([name, snippet]) => {
 		const body = snippet.body.join('\n')
 		return [snippet.prefix].flat().map((prefix) => {
-			const item = new vscode.CompletionItem({ label: prefix, description: name }, vscode.CompletionItemKind.Snippet)
+			const item = new vscode.CompletionItem({ description: name, label: prefix }, vscode.CompletionItemKind.Snippet)
 			item.insertText = new vscode.SnippetString(body)
 			item.detail = `${snippet.description} (Meeko)`
 			item.documentation = new vscode.MarkdownString().appendCodeblock(preview(body), previewLanguage[context])

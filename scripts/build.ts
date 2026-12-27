@@ -9,25 +9,25 @@ import { installedMeeko, projectRoot } from './lib/project.ts'
 
 const common: BuildOptions = {
 	absWorkingDir: projectRoot,
-	bundle: true,
-	platform: 'node',
-	format: 'esm',
-	// `engines.vscode` ^1.144.0: VS Code 1.144 trae Electron 43.8.3 (Node 24.22.0) y su servidor remoto, Node 24.22.1.
-	target: 'node24',
-	mainFields: ['module', 'main'],
 	// Las dependencias CommonJS incluidas llaman a `require`. El import lleva otro nombre porque hay módulos del
 	// servidor que ya importan `createRequire`, y dos declaraciones iguales en la raíz impiden cargar el archivo.
 	banner: { js: "import { createRequire as __meekoCreateRequire } from 'node:module'; const require = __meekoCreateRequire(import.meta.url);" },
-	sourcemap: true,
+	bundle: true,
+	format: 'esm',
 	logLevel: 'info',
+	mainFields: ['module', 'main'],
+	platform: 'node',
+	sourcemap: true,
+	// `engines.vscode` ^1.144.0: VS Code 1.144 trae Electron 43.8.3 (Node 24.22.0) y su servidor remoto, Node 24.22.1.
+	target: 'node24',
 }
 
 /** El cliente de VS Code. */
 const client: BuildOptions = {
 	...common,
 	entryPoints: ['src/extension.ts'],
-	outfile: 'dist/extension.js',
 	external: ['vscode'],
+	outfile: 'dist/extension.js',
 }
 
 /**
@@ -38,13 +38,13 @@ const client: BuildOptions = {
  * se carga el del proyecto y, sin él, sólo se normalizan.
  */
 const server = (): BuildOptions => {
-	const { version, languageServer } = installedMeeko()
+	const { languageServer, version } = installedMeeko()
 	return {
 		...common,
-		entryPoints: [languageServer],
-		outfile: 'dist/server.js',
 		define: { __MEEKO_BUNDLED_VERSION__: JSON.stringify(version) },
+		entryPoints: [languageServer],
 		external: ['@typescript/typescript6', 'prettier', 'prettier/*', 'vite'],
+		outfile: 'dist/server.js',
 	}
 }
 

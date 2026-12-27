@@ -10,12 +10,12 @@ const localSignature = 0x04034b50
 
 /** Entrada del directorio central de un ZIP. */
 export interface ZipEntry {
-	readonly name: string
-	readonly mode: number
-	readonly method: number
 	readonly compressedSize: number
-	readonly localOffset: number
 	readonly directoryOffset: number
+	readonly localOffset: number
+	readonly method: number
+	readonly mode: number
+	readonly name: string
 }
 
 /**
@@ -42,12 +42,12 @@ export function zipEntries(archive: Buffer): ZipEntry[] {
 		const extraLength = archive.readUInt16LE(offset + 30)
 		const commentLength = archive.readUInt16LE(offset + 32)
 		entries.push({
-			name: archive.toString('utf8', offset + 46, offset + 46 + nameLength),
-			mode: (archive.readUInt32LE(offset + 38) >>> 16) & 0o777,
-			method: archive.readUInt16LE(offset + 10),
 			compressedSize: archive.readUInt32LE(offset + 20),
-			localOffset: archive.readUInt32LE(offset + 42),
 			directoryOffset: offset,
+			localOffset: archive.readUInt32LE(offset + 42),
+			method: archive.readUInt16LE(offset + 10),
+			mode: (archive.readUInt32LE(offset + 38) >>> 16) & 0o777,
+			name: archive.toString('utf8', offset + 46, offset + 46 + nameLength),
 		})
 		offset += 46 + nameLength + extraLength + commentLength
 	}

@@ -35,10 +35,10 @@ export function liveStatus(connected: readonly string[], descriptors: number, of
 
 /** Valores de una misma declaración de señal en todas las instancias montadas. */
 export interface LiveGroup {
-	name: string
+	column: number
 	/** Línea y columna (desde 1) que publicó el navegador. */
 	line: number
-	column: number
+	name: string
 	signals: EditorLiveSignal[]
 }
 
@@ -63,7 +63,7 @@ export function groupSignals(signals: Iterable<EditorLiveSignal>, file: string, 
 		const id = `${signal.name}@${signal.line}:${signal.column}`
 		let group = groups.get(id)
 		if (!group) {
-			group = { name: signal.name, line: signal.line, column: signal.column, signals: [] }
+			group = { column: signal.column, line: signal.line, name: signal.name, signals: [] }
 			groups.set(id, group)
 		}
 		group.signals.push(signal)
@@ -186,15 +186,15 @@ export function hoverMarkdown(group: LiveGroup, editLink?: (signal: EditorLiveSi
 	return parts.join('\n\n')
 }
 
-export type ParsedValue = { ok: true; value: unknown } | { ok: false; error: string }
+export type ParsedValue = { error: string; ok: false } | { ok: true; value: unknown }
 
 /** Valida el JSON que escribe el usuario para `setSignal`. */
 export function parseEditedValue(text: string): ParsedValue {
-	if (!text.trim()) return { ok: false, error: t('Enter a JSON value, for example 3, "text", true or null') }
+	if (!text.trim()) return { error: t('Enter a JSON value, for example 3, "text", true or null'), ok: false }
 	try {
 		return { ok: true, value: JSON.parse(text) as unknown }
 	} catch (error) {
-		return { ok: false, error: t('Invalid JSON: {0}', errorMessage(error)) }
+		return { error: t('Invalid JSON: {0}', errorMessage(error)), ok: false }
 	}
 }
 

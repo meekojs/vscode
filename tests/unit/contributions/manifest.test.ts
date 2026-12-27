@@ -10,13 +10,13 @@ import { scaffoldContextKey } from '../../../src/features/scaffold/files'
 interface Manifest {
 	activationEvents: string[]
 	contributes: {
-		configuration: { properties: Record<string, { type: string; default: unknown; scope?: string }> }
-		configurationDefaults: Record<string, Record<string, unknown>>
-		semanticTokenModifiers: Array<{ id: string }>
-		semanticTokenScopes: Array<{ language: string; scopes: Record<string, string[]> }>
 		colors: Array<{ id: string; defaults: Record<string, string> }>
 		commands: Array<{ command: string }>
-		menus: Record<string, Array<{ command?: string; submenu?: string; when?: string; group?: string }> | undefined>
+		configuration: { properties: Record<string, { default: unknown; scope?: string; type: string }> }
+		configurationDefaults: Record<string, Record<string, unknown>>
+		menus: Record<string, Array<{ command?: string; group?: string; submenu?: string; when?: string }> | undefined>
+		semanticTokenModifiers: Array<{ id: string }>
+		semanticTokenScopes: Array<{ language: string; scopes: Record<string, string[]> }>
 		submenus: Array<{ id: string; label: string }>
 	}
 }
@@ -28,7 +28,7 @@ const standardModifiers = new Set(['declaration', 'definition', 'readonly', 'sta
 
 test('every custom modifier of the server legend is declared and colored for .meeko', () => {
 	// The legend of the language server that the extension bundles.
-	const { tokenTypes, tokenModifiers } = semanticTokensLegend
+	const { tokenModifiers, tokenTypes } = semanticTokensLegend
 	const declared = new Set(manifest.contributes.semanticTokenModifiers.map((modifier) => modifier.id))
 	for (const modifier of tokenModifiers) {
 		assert.ok(standardModifiers.has(modifier) || declared.has(modifier), `semanticTokenModifiers lacks ${modifier}`)
@@ -111,7 +111,7 @@ test('reactive dependencies are off by default and have two opaque colors in eve
 test('Tailwind defaults support Meeko attributes without changing user settings', () => {
 	assert.deepEqual(manifest.contributes.configurationDefaults['tailwindCSS.includeLanguages'], { meeko: 'html' })
 	// Every key: a language default replaces the whole object, and attribute names are "other".
-	assert.deepEqual(manifest.contributes.configurationDefaults['[meeko]']?.['editor.quickSuggestions'], { other: 'on', comments: 'off', strings: 'on' })
+	assert.deepEqual(manifest.contributes.configurationDefaults['[meeko]']?.['editor.quickSuggestions'], { comments: 'off', other: 'on', strings: 'on' })
 })
 
 test('CSS features have independent resource settings and activate in CSS-only Meeko workspaces', () => {
