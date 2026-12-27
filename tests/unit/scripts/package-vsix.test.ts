@@ -46,11 +46,11 @@ test('the manifest translations and the l10n bundles are copied into the VSIX', 
 	assert.match(script, /que necesita la localización/)
 })
 
-test('the staged manifest has no pnpm protocols that npm and vsce reject', () => {
+test('the staged manifest has no package manager protocols that npm and vsce reject', () => {
 	assert.match(script, /lib\/manifest-versions\.ts/)
 	// npm would resolve the development dependencies too, and none of them ships in the VSIX.
 	assert.match(script, /delete staged\['devDependencies'\]/)
-	// This repository has no pnpm catalog: a protocol would only come back by hand, and the staging still replaces it.
+	// This repository has no catalog: a protocol would only come back by hand, and the staging still replaces it.
 	assert.doesNotMatch(JSON.stringify(manifest), /"(?:catalog|workspace):/)
 	const staged = structuredClone(manifest) as unknown as Record<string, unknown>
 	;(staged['dependencies'] as Record<string, string>)['typescript'] = 'catalog:'

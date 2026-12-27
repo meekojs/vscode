@@ -2,4 +2,3 @@ node_modules/
 dist/
 artifacts/
 .vscode-test/
-pnpm-lock.yaml

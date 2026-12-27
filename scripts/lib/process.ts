@@ -19,7 +19,7 @@ export class StepError extends Error {
 const shellArgument = (value: string): string => (/[\s"&|<>^()%!]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value)
 
 /**
- * Cómo se lanza un comando. En Windows `pnpm`, `npm` y los `.cmd` o `.bat` son scripts que sólo se ejecutan
+ * Cómo se lanza un comando. En Windows `npm`, `npx` y los `.cmd` o `.bat` son scripts que sólo se ejecutan
  * a través de `cmd.exe`, que une los argumentos sin entrecomillarlos: se entrecomillan uno a uno y se pasa
  * una sola línea de comandos (con `args` y `shell` a la vez Node avisa de una API obsoleta). El resto se
  * lanza directamente.
@@ -29,7 +29,7 @@ const shellArgument = (value: string): string => (/[\s"&|<>^()%!]/.test(value) ?
  * @returns Lo que se pasa a `spawnSync`.
  */
 function commandSpec(command: string, args: readonly string[], platform: NodeJS.Platform = process.platform): { args: string[]; command: string; shell: boolean } {
-	const shell = platform === 'win32' && (/\.(?:cmd|bat)$/i.test(command) || /^(?:pnpm|npm|npx|yarn)$/i.test(command))
+	const shell = platform === 'win32' && (/\.(?:cmd|bat)$/i.test(command) || /^(?:npm|npx)$/i.test(command))
 	return shell ? { args: [], command: [command, ...args].map(shellArgument).join(' '), shell } : { args: [...args], command, shell }
 }
 

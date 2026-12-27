@@ -23,11 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm run build
-      - run: pnpm run check
-      - run: pnpm run lint
-      - run: pnpm run format:check
-      - run: pnpm run test
+      - run: bun run build
+      - run: bun run check
+      - run: bun run lint
+      - run: bun run format:check
+      - run: bun run test
 
   # Empaqueta el VSIX del sistema y ejecuta las pruebas de host en un VS Code real, como la publicación.
   vscode-host:
@@ -42,10 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm run package:vsix
-      - run: pnpm run test:host:isolated
+      # En Linux ya las ejecuta el job anterior.
+      - run: bun run test
         if: runner.os != 'Linux'
-      - run: xvfb-run -a pnpm run test:host:isolated
+      - run: bun run package:vsix
+      - run: bun run test:host:isolated
+        if: runner.os != 'Linux'
+      - run: xvfb-run -a bun run test:host:isolated
         if: runner.os == 'Linux'
 
   # El único check que hay que exigir en `main`: resume los demás.

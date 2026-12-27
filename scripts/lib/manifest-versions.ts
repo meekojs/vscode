@@ -1,7 +1,7 @@
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 
 /**
- * Sustituye los protocolos de pnpm (`catalog:`, `workspace:`) por la versión instalada en `node_modules`.
+ * Sustituye los protocolos del gestor de paquetes (`catalog:`, `workspace:`) por la versión instalada en `node_modules`.
  * npm y vsce no entienden esos protocolos; la versión instalada es la que fijó el lockfile.
  * @param manifest Manifiesto que se modifica en el sitio.
  * @param installedVersion Devuelve la versión instalada de una dependencia.

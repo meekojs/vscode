@@ -30,16 +30,16 @@
 	"scripts": {
 		"build": "node scripts/build.ts",
 		"build:watch": "node scripts/build.ts --watch",
-		"check": "tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
+		"check": "bun check --no-script -p tsconfig.json && bun check --no-script -p scripts/tsconfig.json",
 		"format": "prettier . --write",
 		"format:check": "prettier . --check",
 		"install:local": "node scripts/install-local.ts",
 		"lint": "eslint .",
 		"package:vsix": "node scripts/package-vsix.ts",
-		"test": "tsx --test \"tests/unit/**/*.test.ts\"",
+		"test": "bun test --parallel --timeout 240000",
 		"test:host": "node tests/host/run.ts",
 		"test:host:isolated": "node tests/host/isolated.ts",
-		"verify": "pnpm run \"/^(check|lint|format:check|test)$/\""
+		"verify": "bun run --parallel check lint format:check test"
 	},
 	"l10n": "./l10n",
 	"contributes": {
@@ -445,12 +445,11 @@
 		"eslint": "10.15.0",
 		"jiti": "2.7.0",
 		"prettier-plugin-packagejson": "3.1.0",
-		"tsx": "^4.23.15",
 		"vscode-languageclient": "12.0.0",
 		"vscode-oniguruma": "2.0.1",
 		"vscode-textmate": "9.3.2"
 	},
-	"packageManager": "pnpm@12.14.0",
+	"packageManager": "bun@1.5.0",
 	"engines": {
 		"node": ">=24",
 		"vscode": "^1.144.0"
@@ -468,5 +467,8 @@
 				"meeko.languageServer.preferWorkspace"
 			]
 		}
-	}
+	},
+	"trustedDependencies": [
+		"esbuild"
+	]
 }
