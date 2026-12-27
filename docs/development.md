@@ -14,6 +14,7 @@ src/
   features/           Una carpeta por función
     auto-close/         Cierre de etiquetas
     component-drop/     Soltar un .meeko en la plantilla
+    eslint/             Oferta de añadir .meeko a eslint.validate
     execution-zones/    Zonas de servidor, compartidas y de navegador
     live-values/        Valores en vivo de meeko dev
     reactivity-dependencies/ Líneas relacionadas con el valor reactivo del cursor

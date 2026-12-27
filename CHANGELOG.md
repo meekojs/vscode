@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## Sin publicar
+
+- Al abrir un `.meeko` de un proyecto con `@meekojs/eslint-plugin`, si la extensión de ESLint no comprueba esos archivos, un aviso ofrece añadirlos a `eslint.validate` en los ajustes del proyecto. Antes no salía ningún aviso de ESLint ni se corregía al guardar, y nada decía por qué ([meeko#953](https://github.com/meekojs/meeko/issues/953)).
+
 ## [2.5.0] - 2026-12-24
 
 El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.10. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.10 para tener estos cambios.
