@@ -435,8 +435,8 @@
 		"typescript": "7.1.2"
 	},
 	"devDependencies": {
-		"@meekojs/eslint-plugin": "^2.0.2",
-		"@meekojs/meeko": "^2.10.0",
+		"@meekojs/eslint-plugin": "^2.0.3",
+		"@meekojs/meeko": "^2.12.0",
 		"@meekojs/prettier-plugin": "^1.19.0",
 		"@types/node": "^24.19.2",
 		"@types/vscode": "1.144.0",
