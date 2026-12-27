@@ -1,7 +1,11 @@
 # Cambios de Meeko Language
 
-## Sin publicar
+## [2.6.0] - 2026-12-27
 
+El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.12. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.12 para tener las mejoras de memoria y velocidad.
+
+- El servidor usa mucha menos memoria en un monorepo. Cambiar un nombre o buscar referencias desde un layer que usan 6 aplicaciones de 150 páginas baja de 918 a 544 MB, y con 12, de 1,3 GB a 200 MB.
+- La primera búsqueda de referencias en proyectos con cientos de componentes tarda la mitad: de 14 a 6,5 s desde un layer de 300 componentes con 4 aplicaciones.
 - Al abrir un `.meeko` de un proyecto con `@meekojs/eslint-plugin`, si la extensión de ESLint no comprueba esos archivos, un aviso ofrece añadirlos a `eslint.validate` en los ajustes del proyecto. Antes no salía ningún aviso de ESLint ni se corregía al guardar, y nada decía por qué ([meeko#953](https://github.com/meekojs/meeko/issues/953)).
 
 ## [2.5.0] - 2026-12-24

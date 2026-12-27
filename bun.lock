@@ -10,8 +10,8 @@
         "typescript": "7.1.2",
       },
       "devDependencies": {
-        "@meekojs/eslint-plugin": "^2.0.2",
-        "@meekojs/meeko": "^2.10.0",
+        "@meekojs/eslint-plugin": "^2.0.3",
+        "@meekojs/meeko": "^2.12.0",
         "@meekojs/prettier-plugin": "^1.19.0",
         "@types/node": "^24.19.2",
         "@types/vscode": "1.144.0",
@@ -118,9 +118,9 @@
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@meekojs/eslint-plugin": ["@meekojs/eslint-plugin@2.0.2", "", { "dependencies": { "@eslint/js": "10.0.1", "typescript": "npm:@typescript/typescript6@6.0.2" }, "peerDependencies": { "@meekojs/meeko": ">=1.17 <3", "eslint": "^10.0.0" } }, "sha512-f1/MdAl/UPix9SIDdPxLpjO7cI5kxXjo5xN6d0KHldDjl2Gle/t4RgXmEqqhsz0s3jnRMUOrfrcNT0XfYJLZhQ=="],
+    "@meekojs/eslint-plugin": ["@meekojs/eslint-plugin@2.0.3", "", { "dependencies": { "@eslint/js": "10.0.1", "typescript": "npm:@typescript/typescript6@6.0.2" }, "peerDependencies": { "@meekojs/meeko": ">=1.17 <3", "eslint": "^10.0.0" } }, "sha512-Lmoh1Pmv2n1oHjbXIIIYSZlSzCVrhPRXnrRm6dZkhWI+Y9jAM+dHctJYqHQkzsxoT++mYnTcLE7t1xehK2EBmw=="],
 
-    "@meekojs/meeko": ["@meekojs/meeko@2.10.0", "", { "dependencies": { "@typescript/typescript6": "6.0.2", "parse5": "8.1.1", "postcss": "8.5.34", "postcss-selector-parser": "7.2.1", "prettier": "3.10.1", "typescript": "7.1.2", "vscode-css-languageservice": "6.3.10", "vscode-html-languageservice": "5.6.2", "vscode-languageserver": "11.0.0", "vscode-languageserver-textdocument": "1.0.16", "ws": "8.23.0" }, "peerDependencies": { "vite": "^8.3.5" }, "optionalPeers": ["vite"], "bin": { "meeko": "bin/meeko.js", "meeko-language-server": "bin/meeko-language-server.js" } }, "sha512-JHrXQrzydwoTyaD2KxvXyNj8ZmmbUwtY+EBgeZ9xcJBJBjkY1RRYepIenTYDjym6tSllONEqcZphWST/Fmwzww=="],
+    "@meekojs/meeko": ["@meekojs/meeko@2.12.0", "", { "dependencies": { "@typescript/typescript6": "6.0.2", "parse5": "^8.1.1", "postcss": "^8.5.33", "postcss-selector-parser": "^7.2.1", "prettier": "^3.10.1", "typescript": "7.1.2", "vscode-css-languageservice": "6.3.10", "vscode-html-languageservice": "5.6.2", "vscode-languageserver": "11.0.0", "vscode-languageserver-textdocument": "1.0.16", "ws": "8.23.0" }, "peerDependencies": { "playwright-core": "^1.65.1", "vite": "^8.3.5" }, "optionalPeers": ["playwright-core", "vite"], "bin": { "meeko": "bin/meeko.js", "meeko-language-server": "bin/meeko-language-server.js" } }, "sha512-uWs/7Z7yRwhLGQrPBoUxXq7laQvT7fRpu8lTlaZGVb8oCDhkEwSCs9RVRRoU5tWoQ1yhOMZQcR4FTl2AHZzXKw=="],
 
     "@meekojs/prettier-plugin": ["@meekojs/prettier-plugin@1.19.0", "", { "peerDependencies": { "@meekojs/meeko": ">=1.17 <3", "prettier": "^3.9.10" } }, "sha512-C+zYk1SsbjiGPyxlXcrJfSujb465r9Ly9gXtbdH+KZy3KXm4XdIZ8RRdGWGC+UGvB8kDdFvWtk0f7LoDJAQgXw=="],
 
