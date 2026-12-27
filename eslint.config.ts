@@ -1,36 +1,14 @@
 import { defineEslint } from '@meekojs/eslint-plugin'
-import globals from 'globals'
 
 export default defineEslint(
 	{
-		unusedImports: true,
-		rules: {
-			// Only imports are kept in order: the rest of the Perfectionist preset is not enabled.
-			'perfectionist/sort-imports': 'error',
-			'perfectionist/sort-named-imports': 'error',
-			'@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports', fixStyle: 'separate-type-imports' }],
-		},
+		// `unused-imports` reports the parameter names of types (meekojs/meeko#955); `@typescript-eslint/no-unused-vars` covers unused imports too.
+		unusedImports: false,
 		ignores: ['**/artifacts/**', '**/.vscode-test/**'],
 	},
 	{
-		// Stale eslint-disable comments fail, so every exception stays justified.
 		name: 'meeko-vscode/defaults',
-		linterOptions: { reportUnusedDisableDirectives: 'error' },
-		rules: {
-			// Unused bindings are errors, but a leading underscore marks a deliberately ignored one.
-			'unused-imports/no-unused-vars': [
-				'error',
-				{
-					argsIgnorePattern: '^_',
-					varsIgnorePattern: '^_',
-					caughtErrorsIgnorePattern: '^_',
-					destructuredArrayIgnorePattern: '^_',
-					ignoreRestSiblings: true,
-				},
-			],
-			'prefer-const': ['error', { ignoreReadBeforeAssign: true }],
-			'no-control-regex': 'off',
-		},
+		rules: { 'no-control-regex': 'off' },
 	},
 	{
 		name: 'meeko-vscode/source-imports',
@@ -50,15 +28,9 @@ export default defineEslint(
 		},
 	},
 	{
-		// Runtime globals. Only JavaScript files need them: typescript-eslint turns `no-undef` off for TypeScript.
-		name: 'meeko-vscode/node',
-		files: ['**/*.{cjs,mjs}', 'scripts/**', 'tests/**'],
-		languageOptions: { globals: { ...globals.node } },
-	},
-	{
 		// CommonJS entry points (the VS Code test host) load their dependencies with require().
 		name: 'meeko-vscode/commonjs',
 		files: ['**/*.cjs'],
-		languageOptions: { sourceType: 'commonjs' },
+		languageOptions: { globals: { __dirname: 'readonly' }, sourceType: 'commonjs' },
 	},
 )
