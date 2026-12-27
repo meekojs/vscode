@@ -2,7 +2,7 @@
 
 Este repositorio contiene sólo la extensión. El servidor de lenguaje, el compilador y el puente con `meeko dev` vienen del paquete `@meekojs/meeko`: la extensión usa su subruta `@meekojs/meeko/vscode` y empaqueta su `dist/language-server/main.js` como servidor incluido.
 
-Requiere Node.js 24 y pnpm 12.14.0. Node ejecuta los scripts de TypeScript directamente, sin compilarlos.
+Requiere Bun 1.5.0 y Node.js 24. Bun instala las dependencias, comprueba los tipos y ejecuta las pruebas unitarias; Node ejecuta los scripts de TypeScript directamente, sin compilarlos.
 
 ## Estructura
 
@@ -57,18 +57,18 @@ Existen desde Meeko 2.9, igual que estas, que son del protocolo estándar y regi
 
 ## Trabajo diario
 
-| Orden                  | Qué hace                                                          |
-| ---------------------- | ----------------------------------------------------------------- |
-| `pnpm run verify`      | Tipos, lint, formato y pruebas unitarias, en paralelo             |
-| `pnpm run build:watch` | Recompila `dist/` al guardar; la ventana de desarrollo se recarga |
-| `pnpm run check`       | Tipos de `src/` y `tests/unit/`, y después de los scripts         |
-| `pnpm run test`        | Todas las pruebas unitarias                                       |
-| `pnpm run format`      | Da formato a todo                                                 |
+| Orden                 | Qué hace                                                          |
+| --------------------- | ----------------------------------------------------------------- |
+| `bun run verify`      | Tipos, lint, formato y pruebas unitarias, en paralelo             |
+| `bun run build:watch` | Recompila `dist/` al guardar; la ventana de desarrollo se recarga |
+| `bun run check`       | Tipos de `src/` y `tests/unit/`, y después de los scripts         |
+| `bun run test`        | Todas las pruebas unitarias                                       |
+| `bun run format`      | Da formato a todo                                                 |
 
 Una sola prueba:
 
 ```bash
-node --import tsx --test tests/unit/shared/debouncer.test.ts
+bun test tests/unit/shared/debouncer.test.ts
 ```
 
 Para abrir la extensión sin empaquetarla:
@@ -77,7 +77,7 @@ Para abrir la extensión sin empaquetarla:
 code --new-window --extensionDevelopmentPath="$PWD" <carpeta-de-un-proyecto-meeko>
 ```
 
-Para probar otro servidor, cambia la versión de `@meekojs/meeko` o enlázala con `pnpm link`. El canal de salida **Meeko** registra qué servidor se usa y sus fallos. `meeko check <archivo.meeko> --json` permite contrastar los diagnósticos desde una terminal.
+Para probar otro servidor, cambia la versión de `@meekojs/meeko` o enlázala con `bun link`. El canal de salida **Meeko** registra qué servidor se usa y sus fallos. `meeko check <archivo.meeko> --json` permite contrastar los diagnósticos desde una terminal.
 
 ## TypeScript
 
@@ -101,7 +101,7 @@ Medidas en Linux x64 (mediana de seis aperturas con VS Code 1.150 y el servidor 
 ## Empaquetar e instalar
 
 ```bash
-pnpm run install:local
+bun run install:local
 ```
 
 Comprueba los tipos, construye el VSIX de este equipo y lo instala, también si ya está instalada esa versión. Después ejecuta **Developer: Reload Window**. Opciones:
@@ -114,7 +114,7 @@ Comprueba los tipos, construye el VSIX de este equipo y lo instala, también si 
 Para generar sólo el paquete:
 
 ```bash
-pnpm run package:vsix --target darwin-arm64
+bun run package:vsix --target darwin-arm64
 ```
 
 Admite `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `darwin-x64` y `darwin-arm64`, desde cualquier sistema; sin `--target`, usa el del equipo. `--skip-build` reutiliza `dist/`. El VSIX queda en `artifacts/meeko-language-<versión>-<destino>.vsix`. El script instala las dependencias en una carpeta aislada y comprueba que el paquete lleve un único ejecutable nativo de TypeScript 7, el de su destino. No hay paquetes para Alpine ni para la web.
@@ -124,7 +124,7 @@ Admite `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `darwin-x64` y `d
 Abren un VS Code real. En Linux sin escritorio, antepón `xvfb-run -a`.
 
 ```bash
-pnpm run test:host css
+bun run test:host css
 ```
 
 | Suite       | Qué comprueba                                                                                                |
@@ -136,7 +136,7 @@ pnpm run test:host css
 | `untrusted` | Modo restringido: nunca se ejecuta el servidor del proyecto                                                  |
 | `virtual`   | Documentos que no están en disco                                                                             |
 
-Las suites prueban el repositorio, así que necesitan un `pnpm run build` previo. `test:host:isolated` prueba el VSIX que generó `package:vsix`: lo extrae, instala `@meekojs/meeko` en un proyecto temporal y ejecuta `language` y `snippets`. Es lo que ejecuta la CI en Windows, Linux y macOS.
+Las suites prueban el repositorio, así que necesitan un `bun run build` previo. `test:host:isolated` prueba el VSIX que generó `package:vsix`: lo extrae, instala `@meekojs/meeko` en un proyecto temporal y ejecuta `language` y `snippets`. Es lo que ejecuta la CI en Windows, Linux y macOS.
 
 `MEEKO_HOST_VSCODE=<ruta>` elige el VS Code. Sin ella se usa la instalación habitual de Windows o la versión estable que se descarga una vez en `.vscode-test/`; `test:host:isolated` busca antes `code` en el `PATH`.
 

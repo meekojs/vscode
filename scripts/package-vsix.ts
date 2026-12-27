@@ -28,7 +28,7 @@ interface InstalledPackage {
 /** Lee el manifiesto de una dependencia instalada. */
 function installedPackage(name: string): InstalledPackage {
 	const path = join(projectRoot, 'node_modules', name, 'package.json')
-	if (!existsSync(path)) throw new StepError(`No se puede resolver la versión de ${name}: falta ${path}. Ejecuta pnpm install.`)
+	if (!existsSync(path)) throw new StepError(`No se puede resolver la versión de ${name}: falta ${path}. Ejecuta bun install.`)
 	return readJson<InstalledPackage>(path)
 }
 
@@ -42,7 +42,7 @@ function nativeTypescript(target: Target): { readonly executable: string; readon
 function stageExtension(staging: string): void {
 	for (const name of [...stagedFiles, 'LICENSE']) cpSync(join(projectRoot, name), join(staging, name))
 	for (const name of stagedFolders) cpSync(join(projectRoot, name), join(staging, name), { recursive: true })
-	// npm no entiende `catalog:` de pnpm: el manifiesto aislado usa las versiones que fijó el lockfile.
+	// npm no entiende `catalog:`: el manifiesto aislado usa las versiones que fijó el lockfile.
 	// Las dependencias de desarrollo no entran en el VSIX: sin ellas npm no las resuelve.
 	const staged = readJson<Record<string, unknown>>(join(staging, 'package.json'))
 	delete staged['devDependencies']
@@ -103,8 +103,8 @@ export async function packageVsix({ skipBuild = false, target = hostTarget() }: 
 		throw new StepError(`TypeScript ${typescript.version} no distribuye el binario nativo para ${target}.`)
 	}
 	if (!skipBuild) {
-		run('pnpm', ['run', 'check'], { cwd: projectRoot, failure: 'Falló la comprobación de tipos.' })
-		run('pnpm', ['run', 'build'], { cwd: projectRoot, failure: 'Falló la compilación de la extensión.' })
+		run('bun', ['run', 'check'], { cwd: projectRoot, failure: 'Falló la comprobación de tipos.' })
+		run('bun', ['run', 'build'], { cwd: projectRoot, failure: 'Falló la compilación de la extensión.' })
 	}
 	for (const entry of ['dist/extension.js', 'dist/server.js']) {
 		if (!existsSync(join(projectRoot, entry))) throw new StepError(`Falta ${entry}; ejecuta check y build antes de usar --skip-build.`)

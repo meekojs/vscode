@@ -14,9 +14,9 @@ New-Item -ItemType Directory -Path $output -Force | Out-Null
 
 Push-Location $repositoryRoot
 try {
-  & pnpm run check
+  & bun run check
   if ($LASTEXITCODE -ne 0) { throw 'VS Code check failed.' }
-  & pnpm run build
+  & bun run build
   if ($LASTEXITCODE -ne 0) { throw 'VS Code build failed.' }
   foreach ($target in @(& (Join-Path $PSScriptRoot 'vsix-targets.ps1'))) {
     & node (Join-Path $PSScriptRoot 'package-vsix.ts') --target $target --skip-build
