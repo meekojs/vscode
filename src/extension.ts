@@ -99,8 +99,10 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 		const client = servers?.clientFor(vscode.Uri.parse(uri))
 		return client ? client.sendRequest<{ zones: ExecutionZoneItem[] } | null>(executionZonesRequest, { textDocument: { uri } }) : Promise.resolve(null)
 	})
+	const ready = refresh()
+	const live = registerLiveValues(context, output)
 	return {
-		ready: refresh(),
+		ready,
 		get server() {
 			return servers?.first
 		},
@@ -111,7 +113,7 @@ export function activate(context: vscode.ExtensionContext): MeekoExtensionApi {
 		},
 		executionZones: (uri) => zones?.applied.get(uri.toString()),
 		reactivityDependencies: (uri) => reactivity.shown(uri),
-		live: registerLiveValues(context, output),
+		live,
 	}
 }
 
