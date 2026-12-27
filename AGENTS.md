@@ -16,18 +16,18 @@ El mapa completo, las reglas de dependencias y las decisiones de rendimiento est
 
 ## Comandos
 
-Requiere Node.js 24+ y pnpm 12.14.0.
+Requiere Bun 1.5.0 y Node.js 24+: Bun instala, comprueba los tipos y ejecuta las pruebas unitarias; ESLint, Prettier, los scripts y las pruebas de host usan Node.js. Con `run`: `bun build` y `bun test` son órdenes propias de Bun, no los scripts.
 
-- `pnpm run verify`: tipos, lint, formato y pruebas unitarias, en paralelo. Por separado: `check`, `lint`, `format:check` y `test`.
-- Una sola prueba: `node --import tsx --test tests/unit/<ruta>.test.ts`.
-- `pnpm run build` (`build:watch` recompila al guardar).
-- `pnpm run package:vsix`: VSIX del sistema actual en `artifacts/` (`--target <os-cpu>`, `--skip-build`).
-- `pnpm run install:local`: empaqueta e instala en el VS Code local; después, **Developer: Reload Window**.
-- `pnpm run test:host <contract|css|snippets|untrusted|virtual>` prueba el repositorio; `pnpm run test:host:isolated`, el VSIX ya generado. En Linux, con `xvfb-run -a`; `MEEKO_HOST_VSCODE=<ruta a code>` elige el VS Code.
+- `bun run verify`: tipos, lint, formato y pruebas unitarias, en paralelo. Por separado: `check`, `lint`, `format:check` y `test`.
+- Una sola prueba: `bun test tests/unit/<ruta>.test.ts`.
+- `bun run build` (`build:watch` recompila al guardar).
+- `bun run package:vsix`: VSIX del sistema actual en `artifacts/` (`--target <os-cpu>`, `--skip-build`).
+- `bun run install:local`: empaqueta e instala en el VS Code local; después, **Developer: Reload Window**.
+- `bun run test:host <contract|css|snippets|untrusted|virtual>` prueba el repositorio; `bun run test:host:isolated`, el VSIX ya generado. En Linux, con `xvfb-run -a`; `MEEKO_HOST_VSCODE=<ruta a code>` elige el VS Code.
 
 ## Estilo y pruebas
 
-TypeScript estricto, identificadores en inglés, comentarios y JSDoc en español, como en el núcleo. Los textos de usuario se traducen con `l10n/`. Prettier: tabuladores, comillas simples, sin punto y coma, un atributo por línea. Imports relativos sin extensión en `src/`, y con `.ts` en `scripts/` y `tests/host/`. Las dependencias de producción (`typescript`, `@typescript/typescript6`, `prettier`) llevan versión exacta: el VSIX instala las mismas que fijó el lockfile.
+TypeScript estricto, identificadores en inglés, comentarios y JSDoc en español, como en el núcleo. Los textos de usuario se traducen con `l10n/`. Prettier: tabuladores, comillas simples, sin punto y coma, un atributo por línea. Imports relativos sin extensión en `src/`, y con `.ts` en `scripts/` y `tests/host/`. Las dependencias de producción (`typescript`, `@typescript/typescript6`, `prettier`) llevan versión exacta: el VSIX instala las mismas que fijó el lockfile. Los avisos de Dependabot no leen `bun.lock`: `audit.yml` ejecuta cada día `bun audit` y falla con una vulnerabilidad alta o crítica.
 
 Añade una prueba por comportamiento nuevo y una regresión por cada error. Ejecuta sólo las pruebas afectadas; la suite completa y las de host, sólo cuando se pidan.
 

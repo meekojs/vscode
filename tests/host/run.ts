@@ -36,7 +36,7 @@ interface Suite {
 /** Una variable que prepara `isolated.ts`. */
 function required(name: string): string {
 	const value = process.env[name]
-	if (!value) throw new StepError(`Falta ${name}: esta suite se ejecuta con pnpm run test:host:isolated.`)
+	if (!value) throw new StepError(`Falta ${name}: esta suite se ejecuta con bun run test:host:isolated.`)
 	return value
 }
 
