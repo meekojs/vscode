@@ -28,9 +28,9 @@ const shellArgument = (value: string): string => (/[\s"&|<>^()%!]/.test(value) ?
  * @param platform Sistema operativo; el actual por defecto.
  * @returns Lo que se pasa a `spawnSync`.
  */
-function commandSpec(command: string, args: readonly string[], platform: NodeJS.Platform = process.platform): { command: string; args: string[]; shell: boolean } {
+function commandSpec(command: string, args: readonly string[], platform: NodeJS.Platform = process.platform): { args: string[]; command: string; shell: boolean } {
 	const shell = platform === 'win32' && (/\.(?:cmd|bat)$/i.test(command) || /^(?:pnpm|npm|npx|yarn)$/i.test(command))
-	return shell ? { command: [command, ...args].map(shellArgument).join(' '), args: [], shell } : { command, args: [...args], shell }
+	return shell ? { args: [], command: [command, ...args].map(shellArgument).join(' '), shell } : { args: [...args], command, shell }
 }
 
 /**
@@ -50,25 +50,25 @@ export function childEnv(extra: Record<string, string | undefined> = {}, base: N
 
 /** Cómo se ejecuta un paso. */
 export interface RunOptions {
-	readonly cwd?: string
-	readonly env?: NodeJS.ProcessEnv
-	readonly timeout?: number
-	/** Mensaje del paso si falla. */
-	readonly failure: string
 	/** Devuelve la salida estándar en vez de mostrarla. */
 	readonly capture?: boolean
+	readonly cwd?: string
+	readonly env?: NodeJS.ProcessEnv
+	/** Mensaje del paso si falla. */
+	readonly failure: string
+	readonly timeout?: number
 }
 
 /**
  * Ejecuta un proceso y falla con `failure` si termina con error, con una señal o fuera de tiempo.
  * @returns La salida estándar si se pidió `capture`; si no, una cadena vacía.
  */
-export function run(command: string, args: readonly string[], { cwd, env = childEnv(), timeout = defaultTimeout, failure, capture = false }: RunOptions): string {
+export function run(command: string, args: readonly string[], { capture = false, cwd, env = childEnv(), failure, timeout = defaultTimeout }: RunOptions): string {
 	const spec = commandSpec(command, args)
 	const result = spawnSync(spec.command, spec.args, {
 		cwd,
-		env,
 		encoding: 'utf8',
+		env,
 		killSignal: 'SIGKILL',
 		shell: spec.shell,
 		stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
@@ -97,7 +97,7 @@ export function shortTemporaryBase(): string {
  * @param work Trabajo que usa el directorio.
  * @returns Lo que devuelve `work`.
  */
-export async function withTemporaryDirectory<T>({ prefix, base }: { readonly prefix: string; readonly base: string }, work: (directory: string) => Promise<T> | T): Promise<T> {
+export async function withTemporaryDirectory<T>({ base, prefix }: { readonly base: string; readonly prefix: string }, work: (directory: string) => Promise<T> | T): Promise<T> {
 	mkdirSync(base, { recursive: true })
 	const directory = mkdtempSync(resolve(base, prefix))
 	try {
@@ -111,7 +111,7 @@ export async function withTemporaryDirectory<T>({ prefix, base }: { readonly pre
 function removeTemporaryDirectory(directory: string, base: string): void {
 	const target = resolve(directory)
 	if (!target.startsWith(resolve(base) + sep)) throw new Error(`Se niega a borrar ${target}: no está dentro de ${resolve(base)}.`)
-	rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+	rmSync(target, { force: true, maxRetries: 10, recursive: true, retryDelay: 200 })
 }
 
 /**

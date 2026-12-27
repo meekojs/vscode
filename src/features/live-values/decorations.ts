@@ -18,19 +18,19 @@ const margin = '0 0 0 2em'
 
 /** Decoración calculada para un editor; la API de pruebas la expone tal cual. */
 export interface LiveDecoration {
+	flashing: boolean
 	line: number
 	text: string
-	flashing: boolean
 }
 
 /** Muestra el valor de cada señal al final de la línea que la declara y resalta los que cambian. */
 export class LiveDecorations implements vscode.Disposable {
 	private readonly valueType = vscode.window.createTextEditorDecorationType({
-		after: { margin, color: new vscode.ThemeColor('editorCodeLens.foreground') },
+		after: { color: new vscode.ThemeColor('editorCodeLens.foreground'), margin },
 		rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 	})
 	private readonly flashType = vscode.window.createTextEditorDecorationType({
-		after: { margin, color: new vscode.ThemeColor('editor.foreground'), backgroundColor: new vscode.ThemeColor('editor.findMatchHighlightBackground') },
+		after: { backgroundColor: new vscode.ThemeColor('editor.findMatchHighlightBackground'), color: new vscode.ThemeColor('editor.foreground'), margin },
 		rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 	})
 	/** Hasta cuándo se resalta cada señal, por su ID. */
@@ -88,7 +88,7 @@ export class LiveDecorations implements vscode.Disposable {
 					const flashing = group.signals.some((signal) => (this.flashing.get(signal.id) ?? 0) > now)
 					const { end } = document.lineAt(line).range
 					;(flashing ? flash : normal).push({ range: new vscode.Range(end, end), renderOptions: { after: { contentText: text } } })
-					shown.set(line, { line, text, flashing })
+					shown.set(line, { flashing, line, text })
 				}
 				this.rendered.set(document.uri.toString(), [...shown.values()])
 			}

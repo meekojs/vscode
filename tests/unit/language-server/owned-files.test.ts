@@ -12,7 +12,7 @@ const files = ownedFiles(({ path }) => path.startsWith('/site/'))
 /** Paths that reach the server when `paths` are renamed. */
 async function renamed(paths: readonly [string, string][]): Promise<string[] | undefined> {
 	let sent: string[] | undefined
-	const event = { files: paths.map(([oldPath, newPath]) => ({ oldUri: uri(oldPath), newUri: uri(newPath) })) } as unknown as FileWillRenameEvent
+	const event = { files: paths.map(([oldPath, newPath]) => ({ newUri: uri(newPath), oldUri: uri(oldPath) })) } as unknown as FileWillRenameEvent
 	await files.willRenameFiles?.(event, ({ files: forwarded }) => {
 		sent = forwarded.map(({ oldUri }) => oldUri.path)
 		return Promise.resolve(undefined)
@@ -42,7 +42,7 @@ test('the notifications of file operations are filtered too', async () => {
 		sent.push(...forwarded.map(({ oldUri }) => oldUri.path))
 		return Promise.resolve()
 	}
-	await files.didRenameFiles?.({ files: [{ oldUri: uri('/admin/a.ts'), newUri: uri('/admin/b.ts') }] }, next)
-	await files.didRenameFiles?.({ files: [{ oldUri: uri('/site/a.ts'), newUri: uri('/site/b.ts') }] }, next)
+	await files.didRenameFiles?.({ files: [{ newUri: uri('/admin/b.ts'), oldUri: uri('/admin/a.ts') }] }, next)
+	await files.didRenameFiles?.({ files: [{ newUri: uri('/site/b.ts'), oldUri: uri('/site/a.ts') }] }, next)
 	assert.deepEqual(sent, ['/site/a.ts'])
 })

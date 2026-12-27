@@ -20,35 +20,35 @@ function workspace(manifest?: object, withServer = true): string {
 }
 
 test('prefers the workspace language server found in an ancestor node_modules', () => {
-	const root = workspace({ version: '1.0.0', bin: { meeko: 'dist/cli.js', 'meeko-language-server': 'dist/language-server/main.js' } })
+	const root = workspace({ bin: { meeko: 'dist/cli.js', 'meeko-language-server': 'dist/language-server/main.js' }, version: '1.0.0' })
 	try {
-		const resolved = resolveLanguageServer({ folders: [join(root, 'app')], bundled: 'bundled.js', preferWorkspace: true })
+		const resolved = resolveLanguageServer({ bundled: 'bundled.js', folders: [join(root, 'app')], preferWorkspace: true })
 		assert.equal(resolved.source, 'workspace')
 		assert.equal(resolved.version, '1.0.0')
 		assert.equal(resolved.module, join(root, 'node_modules', '@meekojs', 'meeko', 'dist', 'language-server', 'main.js'))
 	} finally {
-		rmSync(root, { recursive: true, force: true })
+		rmSync(root, { force: true, recursive: true })
 	}
 })
 
 test('falls back to the bundled server for older packages, missing files or untrusted workspaces', () => {
-	const older = workspace({ version: '0.1.0', bin: { meeko: 'dist/cli.js' } })
-	const missing = workspace({ version: '1.0.0', bin: { 'meeko-language-server': 'dist/language-server/main.js' } }, false)
+	const older = workspace({ bin: { meeko: 'dist/cli.js' }, version: '0.1.0' })
+	const missing = workspace({ bin: { 'meeko-language-server': 'dist/language-server/main.js' }, version: '1.0.0' }, false)
 	const empty = workspace()
 	try {
-		const fromOlder = resolveLanguageServer({ folders: [join(older, 'app')], bundled: 'bundled.js', preferWorkspace: true })
+		const fromOlder = resolveLanguageServer({ bundled: 'bundled.js', folders: [join(older, 'app')], preferWorkspace: true })
 		assert.deepEqual([fromOlder.source, fromOlder.module], ['bundled', 'bundled.js'])
 		assert.match(fromOlder.reason ?? '', /0\.1\.0/)
-		assert.equal(resolveLanguageServer({ folders: [join(missing, 'app')], bundled: 'bundled.js', preferWorkspace: true }).source, 'bundled')
-		assert.equal(resolveLanguageServer({ folders: [join(empty, 'app')], bundled: 'bundled.js', preferWorkspace: true }).source, 'bundled')
-		const trustedOnly = workspace({ version: '1.0.0', bin: { 'meeko-language-server': 'dist/language-server/main.js' } })
+		assert.equal(resolveLanguageServer({ bundled: 'bundled.js', folders: [join(missing, 'app')], preferWorkspace: true }).source, 'bundled')
+		assert.equal(resolveLanguageServer({ bundled: 'bundled.js', folders: [join(empty, 'app')], preferWorkspace: true }).source, 'bundled')
+		const trustedOnly = workspace({ bin: { 'meeko-language-server': 'dist/language-server/main.js' }, version: '1.0.0' })
 		try {
-			const untrusted = resolveLanguageServer({ folders: [join(trustedOnly, 'app')], bundled: 'bundled.js', preferWorkspace: false })
+			const untrusted = resolveLanguageServer({ bundled: 'bundled.js', folders: [join(trustedOnly, 'app')], preferWorkspace: false })
 			assert.equal(untrusted.source, 'bundled')
 		} finally {
-			rmSync(trustedOnly, { recursive: true, force: true })
+			rmSync(trustedOnly, { force: true, recursive: true })
 		}
 	} finally {
-		for (const root of [older, missing, empty]) rmSync(root, { recursive: true, force: true })
+		for (const root of [older, missing, empty]) rmSync(root, { force: true, recursive: true })
 	}
 })

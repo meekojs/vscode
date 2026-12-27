@@ -9,31 +9,31 @@ exports.run = async function run() {
 	let bytes = new TextEncoder().encode(source)
 	const changes = new vscode.EventEmitter()
 	const provider = vscode.workspace.registerFileSystemProvider(scheme, {
-		onDidChangeFile: changes.event,
-		stat: (item) => (item.toString() === root.toString() ? { type: vscode.FileType.Directory, ctime: 0, mtime: 0, size: 0 } : { type: vscode.FileType.File, ctime: 0, mtime: 0, size: bytes.length }),
-		readDirectory: () => [['Counter.meeko', vscode.FileType.File]],
-		readFile: () => bytes,
-		watch: () => new vscode.Disposable(() => undefined),
 		createDirectory: () => {
 			throw vscode.FileSystemError.NoPermissions()
 		},
+		delete: () => {
+			throw vscode.FileSystemError.NoPermissions()
+		},
+		onDidChangeFile: changes.event,
+		readDirectory: () => [['Counter.meeko', vscode.FileType.File]],
+		readFile: () => bytes,
+		rename: () => {
+			throw vscode.FileSystemError.NoPermissions()
+		},
+		stat: (item) => (item.toString() === root.toString() ? { ctime: 0, mtime: 0, size: 0, type: vscode.FileType.Directory } : { ctime: 0, mtime: 0, size: bytes.length, type: vscode.FileType.File }),
+		watch: () => new vscode.Disposable(() => undefined),
 		writeFile: (item, content) => {
 			if (item.toString() !== uri.toString()) throw vscode.FileSystemError.FileNotFound(item)
 			bytes = content
 			changes.fire([{ type: vscode.FileChangeType.Changed, uri: item }])
 		},
-		delete: () => {
-			throw vscode.FileSystemError.NoPermissions()
-		},
-		rename: () => {
-			throw vscode.FileSystemError.NoPermissions()
-		},
 	})
 	try {
 		const index = vscode.workspace.workspaceFolders?.length ?? 0
-		assert.ok(vscode.workspace.updateWorkspaceFolders(index, 0, { uri: root, name: 'Virtual Meeko' }))
+		assert.ok(vscode.workspace.updateWorkspaceFolders(index, 0, { name: 'Virtual Meeko', uri: root }))
 		for (let attempt = 0; attempt < 40 && !vscode.workspace.getWorkspaceFolder(uri); attempt++) await new Promise((resolve) => setTimeout(resolve, 100))
-		assert.ok(vscode.workspace.getWorkspaceFolder(uri), `Virtual folder must be registered: ${JSON.stringify({ uri: uri.toString(), folders: vscode.workspace.workspaceFolders?.map((item) => item.uri.toString()) })}`)
+		assert.ok(vscode.workspace.getWorkspaceFolder(uri), `Virtual folder must be registered: ${JSON.stringify({ folders: vscode.workspace.workspaceFolders?.map((item) => item.uri.toString()), uri: uri.toString() })}`)
 		const document = await vscode.workspace.openTextDocument(uri)
 		assert.equal(document.languageId, 'meeko')
 		const extension = vscode.extensions.getExtension('meekojs.meeko-language')

@@ -28,17 +28,17 @@ test('on Windows a nested folder is found whatever the case of its file path', (
 	assert.ok(insideFolder(upper, nested, true))
 	assert.ok(!insideFolder(upper, nested, false))
 	assert.ok(!insideFolder(upper, 'file:///c%3A/work/repository', true))
-	assert.deepEqual(planClients({ folders: [upper, nested], looseDocuments: false, ignoreCase: true }), [
-		{ key: upper, folder: upper, excluded: [nested] },
-		{ key: nested, folder: nested, excluded: [] },
+	assert.deepEqual(planClients({ folders: [upper, nested], ignoreCase: true, looseDocuments: false }), [
+		{ excluded: [nested], folder: upper, key: upper },
+		{ excluded: [], folder: nested, key: nested },
 	])
-	assert.deepEqual(planClients({ folders: [upper, nested], looseDocuments: false, ignoreCase: false })[0]?.excluded, [])
+	assert.deepEqual(planClients({ folders: [upper, nested], ignoreCase: false, looseDocuments: false })[0]?.excluded, [])
 	// Only file paths lose their case: another scheme may tell `Repo` from `repo`.
 	assert.ok(!insideFolder('memfs:/Work/Repo', 'memfs:/work/repo/apps', true))
 })
 
 test('without folders the only client is the global one', () => {
-	assert.deepEqual(planClients({ folders: [], looseDocuments: false }), [{ key: globalKey, excluded: [] }])
+	assert.deepEqual(planClients({ folders: [], looseDocuments: false }), [{ excluded: [], key: globalKey }])
 })
 
 test('the global client exists only while documents outside the folders are open', () => {
@@ -51,11 +51,11 @@ test('an outer folder excludes the folders nested in it and the global client ex
 	const deepest = `${inner}/packages/ui`
 	const planned = planClients({ folders: [outer, inner, sibling, deepest], looseDocuments: true })
 	assert.deepEqual(planned, [
-		{ key: outer, folder: outer, excluded: [inner, deepest] },
-		{ key: inner, folder: inner, excluded: [deepest] },
-		{ key: sibling, folder: sibling, excluded: [] },
-		{ key: deepest, folder: deepest, excluded: [] },
-		{ key: globalKey, excluded: [outer, inner, sibling, deepest] },
+		{ excluded: [inner, deepest], folder: outer, key: outer },
+		{ excluded: [deepest], folder: inner, key: inner },
+		{ excluded: [], folder: sibling, key: sibling },
+		{ excluded: [], folder: deepest, key: deepest },
+		{ excluded: [outer, inner, sibling, deepest], key: globalKey },
 	])
 })
 
@@ -71,9 +71,9 @@ test('reconciling keeps the clients whose folder and signature did not change', 
 		['file:///work/new', 'bundled'],
 	])
 	assert.deepEqual(reconcileClients(running, wanted), {
-		stop: [inner, sibling],
-		start: [inner, 'file:///work/new'],
 		keep: [outer],
+		start: [inner, 'file:///work/new'],
+		stop: [inner, sibling],
 	})
 })
 
@@ -83,7 +83,7 @@ test('reconciling without changes does nothing, also for a client that failed to
 		[outer, 'bundled'],
 		[inner, 'workspace 1.8.0'],
 	])
-	assert.deepEqual(reconcileClients(clients, new Map(clients)), { stop: [], start: [], keep: [outer, inner] })
+	assert.deepEqual(reconcileClients(clients, new Map(clients)), { keep: [outer, inner], start: [], stop: [] })
 })
 
 test('a forced reconciliation restarts every wanted client and stops the rest', () => {
@@ -95,11 +95,11 @@ test('a forced reconciliation restarts every wanted client and stops the rest', 
 		[outer, 'bundled'],
 		[inner, 'bundled'],
 	])
-	assert.deepEqual(reconcileClients(running, wanted, true), { stop: [outer, sibling], start: [outer, inner], keep: [] })
+	assert.deepEqual(reconcileClients(running, wanted, true), { keep: [], start: [outer, inner], stop: [outer, sibling] })
 })
 
 test('the first start of every folder is a start without stops', () => {
-	assert.deepEqual(reconcileClients(new Map(), new Map([[outer, 'bundled']])), { stop: [], start: [outer], keep: [] })
+	assert.deepEqual(reconcileClients(new Map(), new Map([[outer, 'bundled']])), { keep: [], start: [outer], stop: [] })
 })
 
 test('each client takes the lowest free debug slot', () => {

@@ -33,21 +33,21 @@ async function startDevBridge(consumer, signals) {
 			const current = signals.find((item) => item.instanceId === message.instanceId && item.name === message.name)
 			current.json = JSON.stringify(message.value)
 			emit('meeko:live:result', { request: message.request, result: { ok: true } })
-			emit('meeko:live:update', { reset: false, removed: [], signals: [current] })
+			emit('meeko:live:update', { removed: [], reset: false, signals: [current] })
 		},
 	}
 	const hot = {
+		off(event, listener) {
+			listeners.get(event)?.delete(listener)
+		},
 		on(event, listener) {
 			if (!listeners.has(event)) listeners.set(event, new Set())
 			listeners.get(event).add(listener)
 		},
-		off(event, listener) {
-			listeners.get(event)?.delete(listener)
-		},
 		send(event, message) {
 			// The browser starts sending once an editor subscribes.
 			if (event === 'meeko:live' && message.type === 'state' && message.active) {
-				setTimeout(() => emit('meeko:live:update', { reset: true, removed: [], signals }), 10)
+				setTimeout(() => emit('meeko:live:update', { removed: [], reset: true, signals }), 10)
 			}
 		},
 	}
@@ -59,7 +59,7 @@ async function startDevBridge(consumer, signals) {
 		}
 	})
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-	bridge = await startEditorBridge({ root: consumer, origin: `http://127.0.0.1:${server.address().port}`, hot })
+	bridge = await startEditorBridge({ hot, origin: `http://127.0.0.1:${server.address().port}`, root: consumer })
 	emit('meeko:live:hello', {})
 	return {
 		bridge,
@@ -108,9 +108,9 @@ exports.run = async function run() {
 
 	const bridgeFile = file.replaceAll('\\', '/')
 	const signals = [
-		{ instanceId: 'meeko-1', component: 'Live', file: bridgeFile, name: 'count', line: 3, column: 7, json: '3', truncated: false },
-		{ instanceId: 'meeko-2', component: 'Live', file: bridgeFile, name: 'count', line: 3, column: 7, json: '5', truncated: false },
-		{ instanceId: 'meeko-1', component: 'Live', file: bridgeFile, name: 'profile', line: 4, column: 7, json: '{"name":"Ada"}', truncated: false },
+		{ column: 7, component: 'Live', file: bridgeFile, instanceId: 'meeko-1', json: '3', line: 3, name: 'count', truncated: false },
+		{ column: 7, component: 'Live', file: bridgeFile, instanceId: 'meeko-2', json: '5', line: 3, name: 'count', truncated: false },
+		{ column: 7, component: 'Live', file: bridgeFile, instanceId: 'meeko-1', json: '{"name":"Ada"}', line: 4, name: 'profile', truncated: false },
 	]
 	let dev = await startDevBridge(consumer, signals)
 	await waitFor(() => api.live.connected, 'La extensión no detectó .meeko/dev/editor-bridge-<puerto>.json')

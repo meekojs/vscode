@@ -7,9 +7,9 @@ import { loadMarkdownGrammar, loadMeekoGrammar, readGrammar, tokenize } from '..
 
 /** Gramáticas de VS Code que incluye la de Meeko, relativas a su carpeta `extensions`. */
 const installedGrammars: Readonly<Record<string, string>> = {
+	'source.css': 'css/syntaxes/css.tmLanguage.json',
 	'source.ts': 'typescript-basics/syntaxes/TypeScript.tmLanguage.json',
 	'text.html.basic': 'html/syntaxes/html.tmLanguage.json',
-	'source.css': 'css/syntaxes/css.tmLanguage.json',
 	'text.html.markdown': 'markdown-basics/syntaxes/markdown.tmLanguage.json',
 }
 
@@ -101,15 +101,15 @@ test('with the installed VS Code grammar, a script tag split over several lines 
 })
 
 for (const [name, lines] of Object.entries({
+	'<MeekoAwait>': ['<MeekoAwait for="item.icon as IconName"></MeekoAwait>'],
+	'<render>': ['<render snippet="icon" args="item.icon as IconName" />'],
+	'a custom element': ['<x-icon bind:name="item.icon as IconName"></x-icon>'],
+	'an HTML tag': ['<input model="query as IconName">'],
 	'a type assertion': ['<UIIcon bind:name="item.icon as IconName" />'],
+	'a value over several lines': ['<UIIcon', '\tbind:name="pick(', '\t\titem.icon', '\t) as IconName"', '/>'],
+	html: ['<p html="item.icon as IconName"></p>'],
 	satisfies: ['<UIIcon bind:name="item.icon satisfies IconName" />'],
 	'single quotes': ["<UIIcon bind:name='item.icon as IconName' />"],
-	'an HTML tag': ['<input model="query as IconName">'],
-	'a custom element': ['<x-icon bind:name="item.icon as IconName"></x-icon>'],
-	html: ['<p html="item.icon as IconName"></p>'],
-	'<render>': ['<render snippet="icon" args="item.icon as IconName" />'],
-	'<MeekoAwait>': ['<MeekoAwait for="item.icon as IconName"></MeekoAwait>'],
-	'a value over several lines': ['<UIIcon', '\tbind:name="pick(', '\t\titem.icon', '\t) as IconName"', '/>'],
 })) {
 	test(`with the installed VS Code grammar, a type at the end of an attribute value does not swallow its closing quote: ${name}`, { skip: !app }, async () => {
 		const tokens = tokenize(await loadInstalledGrammar(), ['<template>', ...lines, '<em class="later">after</em>', '</template>'])

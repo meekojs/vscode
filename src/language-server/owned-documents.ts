@@ -43,7 +43,7 @@ const documentNotifications = ['didOpen', 'didChange', 'willSave', 'didSave', 'd
 
 function resourceOf(value: unknown): vscode.Uri {
 	if (value instanceof vscode.Uri) return value
-	const item = value as { uri?: vscode.Uri; document?: { uri: vscode.Uri } }
+	const item = value as { document?: { uri: vscode.Uri }; uri?: vscode.Uri }
 	return item.document?.uri ?? (item.uri as vscode.Uri)
 }
 

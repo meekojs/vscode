@@ -35,12 +35,12 @@ function prepareAndRun(root: string, vscodeExecutable: string | undefined): void
 	// Sin límite de heap: run.ts sólo lanza VS Code (Electron), que rechaza NODE_OPTIONS.
 	const env = childEnv(
 		{
-			MEEKO_HOST_VSCODE: vscode,
-			MEEKO_HOST_EXTENSION: extension,
 			MEEKO_HOST_CONSUMER: consumer,
-			MEEKO_HOST_WORKSPACE: workspace,
-			MEEKO_HOST_SECONDARY: secondary,
 			MEEKO_HOST_DATA: join(root, 'user-data'),
+			MEEKO_HOST_EXTENSION: extension,
+			MEEKO_HOST_SECONDARY: secondary,
+			MEEKO_HOST_VSCODE: vscode,
+			MEEKO_HOST_WORKSPACE: workspace,
 		},
 		process.env,
 		false,
@@ -52,5 +52,5 @@ function prepareAndRun(root: string, vscodeExecutable: string | undefined): void
 
 await runMain(async () => {
 	const { values } = parseArgs({ options: { 'vscode-executable': { type: 'string' } } })
-	await withTemporaryDirectory({ prefix: 'meeko-host-', base: shortTemporaryBase() }, (root) => prepareAndRun(root, values['vscode-executable']))
+	await withTemporaryDirectory({ base: shortTemporaryBase(), prefix: 'meeko-host-' }, (root) => prepareAndRun(root, values['vscode-executable']))
 })

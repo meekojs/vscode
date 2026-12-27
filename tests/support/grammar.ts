@@ -23,11 +23,11 @@ const onigLib = loadWASM(readFileSync(createRequire(import.meta.url).resolve('vs
 /** Carga la gramática de Meeko con las gramáticas de TypeScript, HTML y CSS que devuelve `embedded`. */
 export async function loadMeekoGrammar(embedded: (scope: string) => IRawGrammar | undefined): Promise<IGrammar> {
 	const registry = new Registry({
-		onigLib,
 		loadGrammar: (scope) => Promise.resolve(scope === 'source.meeko' ? readGrammar(meekoGrammar) : (embedded(scope) ?? null)),
+		onigLib,
 	})
 	const grammar = await registry.loadGrammarWithConfiguration('source.meeko', 1, {
-		embeddedLanguages: { 'meta.embedded.block.typescript': 2, 'meta.embedded.inline.typescript': 2, 'meta.embedded.block.html': 3, 'meta.embedded.block.css': 4 },
+		embeddedLanguages: { 'meta.embedded.block.css': 4, 'meta.embedded.block.html': 3, 'meta.embedded.block.typescript': 2, 'meta.embedded.inline.typescript': 2 },
 	})
 	assert.ok(grammar)
 	return grammar
@@ -37,9 +37,9 @@ export async function loadMeekoGrammar(embedded: (scope: string) => IRawGrammar 
 export async function loadMarkdownGrammar(embedded: (scope: string) => IRawGrammar | undefined): Promise<IGrammar> {
 	const grammars: Readonly<Record<string, string>> = { 'source.meeko': meekoGrammar, ...markdownInjections }
 	const registry = new Registry({
-		onigLib,
-		loadGrammar: (scope) => Promise.resolve(grammars[scope] ? readGrammar(grammars[scope]) : (embedded(scope) ?? null)),
 		getInjections: (scope) => (scope === 'text.html.markdown' ? Object.keys(markdownInjections) : undefined),
+		loadGrammar: (scope) => Promise.resolve(grammars[scope] ? readGrammar(grammars[scope]) : (embedded(scope) ?? null)),
+		onigLib,
 	})
 	const grammar = await registry.loadGrammar('text.html.markdown')
 	assert.ok(grammar)
@@ -55,8 +55,8 @@ export function readGrammar(path: string): IRawGrammar {
 export interface Token {
 	/** Índice de su línea. */
 	readonly line: number
-	readonly text: string
 	readonly scopes: readonly string[]
+	readonly text: string
 }
 
 /** Divide las líneas en tokens, en orden. */
@@ -65,6 +65,6 @@ export function tokenize(grammar: IGrammar, lines: readonly string[]): Token[] {
 	return lines.flatMap((line, index) => {
 		const result = grammar.tokenizeLine(line, state)
 		state = result.ruleStack
-		return result.tokens.map((token) => ({ line: index, text: line.slice(token.startIndex, token.endIndex), scopes: token.scopes }))
+		return result.tokens.map((token) => ({ line: index, scopes: token.scopes, text: line.slice(token.startIndex, token.endIndex) }))
 	})
 }

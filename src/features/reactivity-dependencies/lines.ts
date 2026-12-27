@@ -1,7 +1,7 @@
 /** Rango de LSP: líneas y columnas en base cero, con el final excluido. */
 export interface ProtocolRange {
-	readonly start: { readonly line: number; readonly character: number }
-	readonly end: { readonly line: number; readonly character: number }
+	readonly end: { readonly character: number; readonly line: number }
+	readonly start: { readonly character: number; readonly line: number }
 }
 
 /** Respuesta de `meeko/reactivityDependencies` para el valor reactivo o el `effect` del cursor. */
@@ -27,7 +27,7 @@ export interface LineBlock {
  */
 export function lineBlocks(ranges: readonly ProtocolRange[], lineCount: number): LineBlock[] {
 	const blocks: { first: number; last: number }[] = []
-	for (const { start, end } of [...ranges].sort((a, b) => a.start.line - b.start.line)) {
+	for (const { end, start } of [...ranges].sort((a, b) => a.start.line - b.start.line)) {
 		// Un final en la columna 0 no incluye nada de esa línea.
 		const last = Math.min(end.character === 0 && end.line > start.line ? end.line - 1 : end.line, lineCount - 1)
 		if (start.line > last) continue

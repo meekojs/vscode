@@ -13,7 +13,7 @@ const formattingMethods: readonly string[] = [DocumentFormattingRequest.method, 
  * global, todos los archivos.
  */
 export class MeekoLanguageClient extends LanguageClient {
-	override registerFeature(feature: StaticFeature | DynamicFeature<unknown>): void {
+	override registerFeature(feature: DynamicFeature<unknown> | StaticFeature): void {
 		// La capacidad se sigue anunciando; sólo se omite el proveedor de la capacidad estática.
 		if ('registrationType' in feature && formattingMethods.includes(feature.registrationType.method)) feature.initialize = () => undefined
 		super.registerFeature(feature)

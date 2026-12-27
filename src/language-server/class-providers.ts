@@ -14,10 +14,10 @@ export const legacyTailwindExtension = 'bradlc.vscode-tailwindcss'
 
 /** Un proveedor tal como lo describe el servidor. */
 export interface ClassProviderInfo {
+	readonly languages: readonly string[]
 	readonly name: string
 	/** Ids de las extensiones de VS Code que atienden sus clases. */
 	readonly vscode: readonly string[]
-	readonly languages: readonly string[]
 }
 
 function strings(value: unknown): string[] {
@@ -29,8 +29,8 @@ export function providersFromResponse(value: unknown): ClassProviderInfo[] {
 	const providers = asRecord(value)?.['providers']
 	if (!Array.isArray(providers)) return []
 	return providers.flatMap((provider: unknown) => {
-		const { name, vscode, languages } = asRecord(provider) ?? {}
-		return typeof name === 'string' ? [{ name, vscode: strings(vscode), languages: strings(languages) }] : []
+		const { languages, name, vscode } = asRecord(provider) ?? {}
+		return typeof name === 'string' ? [{ languages: strings(languages), name, vscode: strings(vscode) }] : []
 	})
 }
 

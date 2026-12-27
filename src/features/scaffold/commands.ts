@@ -19,11 +19,11 @@ function currentProject(): string | undefined {
 }
 
 /** El proyecto y la carpeta de un recurso pulsado en el explorador; `undefined` desde la paleta o fuera de un proyecto. */
-function clickedTarget(resource: unknown): undefined | { root: string; folder: string } {
+function clickedTarget(resource: unknown): undefined | { folder: string; root: string } {
 	if (!(resource instanceof vscode.Uri) || resource.scheme !== 'file') return undefined
 	const folder = clickedFolder(resource.fsPath)
 	const root = projectRootOf(folder)
-	return root ? { root, folder } : undefined
+	return root ? { folder, root } : undefined
 }
 
 /** La sangría de los `.meeko` de este workspace: un tabulador o los espacios configurados. */
@@ -71,8 +71,8 @@ async function scaffold(kind: ScaffoldKind, resource: unknown, build: (root: str
 /** Pide un nombre o una ruta. Un valor prerrellenado es un prefijo por completar: el cursor va tras él y no se marca como inválido hasta que se edite. */
 function ask(prompt: string, placeHolder: string, value: string | undefined, check: (value: string) => string | undefined): Thenable<string | undefined> {
 	return vscode.window.showInputBox({
-		prompt,
 		placeHolder,
+		prompt,
 		...(value === undefined ? {} : { value, valueSelection: [value.length, value.length] as [number, number] }),
 		validateInput: (input) => (input.trim() && input !== value ? check(input) : undefined),
 	})

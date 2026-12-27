@@ -16,13 +16,13 @@ const fixtureGrammars = new Map<string, IRawGrammar>([
 		'source.ts',
 		parseRawGrammar(
 			JSON.stringify({
-				scopeName: 'source.ts',
 				patterns: [
-					{ name: 'keyword.control.ts', match: '\\b(?:const|return)\\b' },
-					{ name: 'variable.other.readwrite.ts', match: '\\b(?:count|value|id|props|outlet)\\b' },
-					{ name: 'constant.numeric.ts', match: '\\b\\d+\\b' },
+					{ match: '\\b(?:const|return)\\b', name: 'keyword.control.ts' },
+					{ match: '\\b(?:count|value|id|props|outlet)\\b', name: 'variable.other.readwrite.ts' },
+					{ match: '\\b\\d+\\b', name: 'constant.numeric.ts' },
 				],
-				repository: { type: { patterns: [{ name: 'support.type.primitive.ts', match: '\\b(?:string|number)\\b' }] } },
+				repository: { type: { patterns: [{ match: '\\b(?:string|number)\\b', name: 'support.type.primitive.ts' }] } },
+				scopeName: 'source.ts',
 			}),
 			'source.ts.json',
 		),
@@ -32,10 +32,10 @@ const fixtureGrammars = new Map<string, IRawGrammar>([
 		'source.css',
 		parseRawGrammar(
 			JSON.stringify({
-				scopeName: 'source.css',
 				patterns: [
-					{ name: 'support.type.property-name.css', match: '\\bcolor\\b' },
+					{ match: '\\bcolor\\b', name: 'support.type.property-name.css' },
 				],
+				scopeName: 'source.css',
 			}),
 			'css.json',
 		),
@@ -218,8 +218,8 @@ test('html, model and model:name on a custom element are plain HTML attributes',
 	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
 	const tokenize = (line: string) =>
 		grammar.tokenizeLine(`<template>${line}</template>`, null).tokens.map((token) => ({
-			text: `<template>${line}</template>`.slice(token.startIndex, token.endIndex),
 			scopes: token.scopes,
+			text: `<template>${line}</template>`.slice(token.startIndex, token.endIndex),
 		}))
 	const directive = 'entity.other.attribute-name.directive.meeko'
 	const typescript = 'meta.embedded.inline.typescript'
@@ -357,8 +357,8 @@ test('bind without a name is a directive with a TypeScript value, except on a cu
 	const grammar = await loadMeekoGrammar((scope) => fixtureGrammars.get(scope))
 	const tokenize = (line: string) =>
 		grammar.tokenizeLine(`<template>${line}</template>`, null).tokens.map((token) => ({
-			text: `<template>${line}</template>`.slice(token.startIndex, token.endIndex),
 			scopes: token.scopes,
+			text: `<template>${line}</template>`.slice(token.startIndex, token.endIndex),
 		}))
 	const directive = 'entity.other.attribute-name.directive.meeko'
 	const typescript = 'meta.embedded.inline.typescript'

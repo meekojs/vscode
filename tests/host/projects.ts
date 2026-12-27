@@ -57,21 +57,21 @@ export interface HostProjects {
 /** Escribe en `root` los proyectos y el workspace de la suite `language`. */
 export function writeProjects(root: string): HostProjects {
 	const consumer = writeFiles(join(root, 'consumer'), {
-		'package.json': '{"name":"meeko-consumer-test","private":true,"type":"module"}',
-		'Counter.meeko': counter,
-		'Semantic.meeko': semantic,
 		'answer.ts': 'export const answer = "ok";',
-		'Imported.meeko': '<script lang="ts">import { answer } from "./answer.js"; const text: string = answer;</script><template>{text}</template>',
-		'app/styles/main.css': '.btn-primary { color: white; background: navy; }',
-		'app/pages/index.meeko': '<script lang="ts"></script><template><p>Home</p></template>',
-		// Un proyecto donde ya se ejecutó `meeko dev`: conserva la carpeta, sin descriptores.
-		'existing/.meeko/dev/.keep': '',
-		'contract-data.ts': 'export type Data = string;',
-		'app/pages/dependent.meeko': '<script lang="ts">const props = defineProps<{ data: string }>();</script><template><p>{props.data}</p></template>',
-		'app/pages/dependent.route.ts': dependentRoute,
-		'app/pages/zones.meeko': zones,
 		'app/layouts/default.meeko': '<script lang="ts">const props = defineProps<{ outlet: object; missing: string }>();</script><template><p>Layout</p></template>',
 		'app/layouts/links.meeko': '<script lang="ts"></script><template><MeekoLink to="/" class="brand">Inicio</MeekoLink><MeekoOutlet /></template>',
+		'app/pages/dependent.meeko': '<script lang="ts">const props = defineProps<{ data: string }>();</script><template><p>{props.data}</p></template>',
+		'app/pages/dependent.route.ts': dependentRoute,
+		'app/pages/index.meeko': '<script lang="ts"></script><template><p>Home</p></template>',
+		'app/pages/zones.meeko': zones,
+		'app/styles/main.css': '.btn-primary { color: white; background: navy; }',
+		'contract-data.ts': 'export type Data = string;',
+		'Counter.meeko': counter,
+		// Un proyecto donde ya se ejecutó `meeko dev`: conserva la carpeta, sin descriptores.
+		'existing/.meeko/dev/.keep': '',
+		'Imported.meeko': '<script lang="ts">import { answer } from "./answer.js"; const text: string = answer;</script><template>{text}</template>',
+		'package.json': '{"name":"meeko-consumer-test","private":true,"type":"module"}',
+		'Semantic.meeko': semantic,
 	})
 	const secondary = writeFiles(join(root, 'secondary'), {
 		'Secondary.meeko': '<script lang="ts">const count = 1;</script><template><p>{count}</p></template>',

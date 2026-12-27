@@ -65,14 +65,14 @@ test('every %key% of the manifest is translated to English and Spanish, with no 
 
 test('no visible text of the manifest is left untranslated', () => {
 	const manifest = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')) as {
-		description: string
+		capabilities: Record<string, { description: string }>
 		contributes: {
 			colors: Array<{ description: string }>
 			commands: Array<{ title: string }>
 			configuration: { properties: Record<string, { description: string }> }
 			semanticTokenModifiers: Array<{ description: string }>
 		}
-		capabilities: Record<string, { description: string }>
+		description: string
 	}
 	const { colors, commands, configuration, semanticTokenModifiers } = manifest.contributes
 	const texts = [
@@ -149,9 +149,9 @@ test('the installed translator, like vscode.l10n.t, receives the English message
 	const spanish = json('l10n/bundle.l10n.es.json')
 	setTranslator((message, ...args) => format(spanish[message] ?? message, ...args))
 	assert.equal(serverStatus(undefined).text, 'Meeko: sin servidor')
-	const failed = serverStatus({ state: 'failed', resolution: { module: '/extension/dist/server.js', source: 'bundled' }, folder: 'site', error: 'spawn ENOENT' })
+	const failed = serverStatus({ error: 'spawn ENOENT', folder: 'site', resolution: { module: '/extension/dist/server.js', source: 'bundled' }, state: 'failed' })
 	assert.deepEqual([failed.text, failed.detail, failed.command.title], ['Meeko: error (incluido)', 'El servidor de «site» no arrancó: spawn ENOENT', 'Mostrar salida'])
-	assert.equal(serverStatus({ state: 'stopped', resolution: { module: '/extension/dist/server.js', source: 'bundled' }, folder: 'site' }).detail, 'El servidor de «site» se detuvo de forma inesperada')
+	assert.equal(serverStatus({ folder: 'site', resolution: { module: '/extension/dist/server.js', source: 'bundled' }, state: 'stopped' }).detail, 'El servidor de «site» se detuvo de forma inesperada')
 	setTranslator()
 	assert.equal(serverStatus(undefined).text, 'Meeko: no server')
 })

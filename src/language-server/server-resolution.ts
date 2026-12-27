@@ -7,26 +7,26 @@ import { t } from '../shared/l10n'
 export interface ResolvedLanguageServer {
 	/** Módulo Node que arranca el servidor. */
 	readonly module: string
-	/** `workspace` si es el de `node_modules/@meekojs/meeko` del proyecto; `bundled` si es el incluido. */
-	readonly source: 'workspace' | 'bundled'
-	/** Versión del paquete Meeko del proyecto cuando se usa su servidor. */
-	readonly version?: string
 	/** Motivo por el que se recurrió al servidor incluido, si lo hay. */
 	readonly reason?: string
+	/** `workspace` si es el de `node_modules/@meekojs/meeko` del proyecto; `bundled` si es el incluido. */
+	readonly source: 'bundled' | 'workspace'
+	/** Versión del paquete Meeko del proyecto cuando se usa su servidor. */
+	readonly version?: string
 }
 
 export interface LanguageServerSearch {
-	/** Carpetas del workspace, en orden de preferencia. */
-	readonly folders: readonly string[]
 	/** Ruta del servidor incluido en la extensión. */
 	readonly bundled: string
+	/** Carpetas del workspace, en orden de preferencia. */
+	readonly folders: readonly string[]
 	/** `false` en workspaces no confiables: nunca se ejecuta código del proyecto. */
 	readonly preferWorkspace: boolean
 }
 
 interface PackageManifest {
+	readonly bin?: Readonly<Record<string, string>> | string
 	readonly version?: string
-	readonly bin?: string | Readonly<Record<string, string>>
 }
 
 /**
@@ -35,7 +35,7 @@ interface PackageManifest {
  * o es anterior a `meeko-language-server`.
  */
 export function resolveLanguageServer(search: LanguageServerSearch): ResolvedLanguageServer {
-	const bundled = (reason: string): ResolvedLanguageServer => ({ module: search.bundled, source: 'bundled', reason })
+	const bundled = (reason: string): ResolvedLanguageServer => ({ module: search.bundled, reason, source: 'bundled' })
 	if (!search.preferWorkspace) return bundled(t('the workspace is not trusted or the workspace server is disabled'))
 	let outdated: string | undefined
 	for (const folder of search.folders) {

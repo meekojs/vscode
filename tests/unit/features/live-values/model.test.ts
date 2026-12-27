@@ -6,12 +6,12 @@ import type { EditorLiveSignal } from '../../../../src/features/live-values/mode
 import { aliasDescription, editableValue, fileKey, formatValue, groupSignals, hoverMarkdown, inlineText, liveStatus, parseEditedValue, placeGroups, previewValue } from '../../../../src/features/live-values/model'
 
 function signal(overrides: Partial<EditorLiveSignal>): EditorLiveSignal {
-	const base: EditorLiveSignal = { id: 'tab1/meeko-1/count', tab: 'tab1', instanceId: 'meeko-1', component: 'Counter', name: 'count', file: 'D:/app/pages/Counter.meeko', line: 2, column: 7, json: '3', truncated: false }
+	const base: EditorLiveSignal = { id: 'tab1/meeko-1/count', column: 7, component: 'Counter', file: 'D:/app/pages/Counter.meeko', instanceId: 'meeko-1', json: '3', line: 2, name: 'count', tab: 'tab1', truncated: false }
 	return { ...base, ...overrides }
 }
 
 function withoutSite(value: EditorLiveSignal): EditorLiveSignal {
-	const { line: _line, column: _column, ...rest } = value
+	const { column: _column, line: _line, ...rest } = value
 	return rest
 }
 
@@ -28,7 +28,7 @@ test('agrupa por archivo y declaración, con rutas de Windows sin distinguir may
 		signal({}),
 		signal({ id: 'tab1/meeko-10/count', instanceId: 'meeko-10', json: '7' }),
 		signal({ id: 'tab1/meeko-2/count', instanceId: 'meeko-2', json: '5' }),
-		signal({ id: 'tab1/meeko-1/items', name: 'items', line: 3, json: '[1,2]' }),
+		signal({ id: 'tab1/meeko-1/items', json: '[1,2]', line: 3, name: 'items' }),
 		signal({ id: 'tab1/meeko-3/other', file: 'D:/app/pages/Other.meeko' }),
 		withoutSite(signal({ id: 'tab1/meeko-4/nosite', name: 'nosite' })),
 	]
@@ -45,7 +45,7 @@ test('agrupa por archivo y declaración, con rutas de Windows sin distinguir may
 })
 
 test('sitúa cada valor en la línea de su declaración y la busca si el documento cambió', () => {
-	const groups = groupSignals([signal({}), signal({ id: 'tab1/meeko-1/items', name: 'items', line: 3, json: '[1,2]' })], 'D:/app/pages/Counter.meeko', true)
+	const groups = groupSignals([signal({}), signal({ id: 'tab1/meeko-1/items', json: '[1,2]', line: 3, name: 'items' })], 'D:/app/pages/Counter.meeko', true)
 	assert.deepEqual(
 		placeGroups(groups, source).map((placement) => [placement.group.name, placement.line]),
 		[
@@ -67,7 +67,7 @@ test('sitúa cada valor en la línea de su declaración y la busca si el documen
 		['count'],
 		'Una señal que ya no existe no se decora',
 	)
-	const prefix = groupSignals([signal({ name: 'co', id: 'x', line: 2, column: 7 })], 'D:/app/pages/Counter.meeko', true)
+	const prefix = groupSignals([signal({ id: 'x', column: 7, line: 2, name: 'co' })], 'D:/app/pages/Counter.meeko', true)
 	assert.deepEqual(placeGroups(prefix, source), [], 'El nombre debe coincidir completo')
 })
 
@@ -75,7 +75,7 @@ test('formatea la decoración, el hover y los valores recortados', () => {
 	const [single] = groupSignals([signal({ json: '{"a":1,"b":[true,null]}' })], 'D:/app/pages/Counter.meeko', true)
 	assert.ok(single)
 	assert.equal(inlineText(single), 'count = {"a":1,"b":[true,null]}')
-	const [many] = groupSignals([signal({}), signal({ id: 'tab2/meeko-1/count', tab: 'tab2', json: '9' }), signal({ id: 'tab1/meeko-5/count', instanceId: 'meeko-5', json: '4' })], 'D:/app/pages/Counter.meeko', true)
+	const [many] = groupSignals([signal({}), signal({ id: 'tab2/meeko-1/count', json: '9', tab: 'tab2' }), signal({ id: 'tab1/meeko-5/count', instanceId: 'meeko-5', json: '4' })], 'D:/app/pages/Counter.meeko', true)
 	assert.ok(many)
 	assert.equal(inlineText(many), 'count = 3 · 3 instances')
 	assert.equal(previewValue(signal({ json: JSON.stringify('x'.repeat(100)) }), 20).length, 20)
@@ -86,26 +86,26 @@ test('formatea la decoración, el hover y los valores recortados', () => {
 	assert.match(markdown, /3 instances/)
 	assert.match(markdown, /\[Edit value\]\(command:edit\?tab1\/meeko-1\/count\)/)
 	assert.equal(markdown.match(/```json/g)?.length, 3)
-	const hostile = hoverMarkdown({ name: 'x', line: 1, column: 1, signals: [signal({ component: '[x](command:evil)', json: JSON.stringify('```\n[link](command:evil)') })] })
+	const hostile = hoverMarkdown({ column: 1, line: 1, name: 'x', signals: [signal({ component: '[x](command:evil)', json: JSON.stringify('```\n[link](command:evil)') })] })
 	const header = hostile.split('\n\n')[1] ?? ''
 	assert.ok(header.startsWith(String.raw`\[x\]\(command:evil\)`), `El nombre del componente no puede inyectar enlaces: ${header}`)
 	assert.match(hostile, /````json/, 'El valor no puede cerrar su bloque de código')
 })
 
 test('marca los alias de defineModel en la decoración y en el hover', () => {
-	const alias = { id: 'tab1/meeko-5/dialogOpen', instanceId: 'meeko-5', component: 'lab', name: 'dialogOpen', file: 'D:/app/pages/lab.meeko', line: 5, column: 8 }
-	const open = signal({ id: 'tab1/meeko-4/open', instanceId: 'meeko-4', component: 'Modal', name: 'open', file: 'D:/app/components/App/Modal.meeko', line: 13, column: 8, json: 'true', alias })
+	const alias = { id: 'tab1/meeko-5/dialogOpen', column: 8, component: 'lab', file: 'D:/app/pages/lab.meeko', instanceId: 'meeko-5', line: 5, name: 'dialogOpen' }
+	const open = signal({ id: 'tab1/meeko-4/open', alias, column: 8, component: 'Modal', file: 'D:/app/components/App/Modal.meeko', instanceId: 'meeko-4', json: 'true', line: 13, name: 'open' })
 	const [group] = groupSignals([open], 'D:/app/components/App/Modal.meeko', true)
 	assert.ok(group)
 	assert.equal(inlineText(group), 'open = true (= dialogOpen)')
 	// Markdown renders `lab\.meeko:5` as «lab.meeko:5».
 	assert.equal(aliasDescription(alias), 'alias of `dialogOpen` (lab\\.meeko:5)')
-	const { line: _line, column: _column, ...unsited } = alias
+	const { column: _column, line: _line, ...unsited } = alias
 	assert.equal(aliasDescription(unsited), 'alias of `dialogOpen` (lab\\.meeko)')
-	assert.equal(aliasDescription({ ...alias, name: 'a`b', file: 'C:\\app\\[x].meeko' }), 'alias of `` a`b `` (\\[x\\]\\.meeko:5)', 'El nombre y el archivo no pueden inyectar Markdown')
+	assert.equal(aliasDescription({ ...alias, file: 'C:\\app\\[x].meeko', name: 'a`b' }), 'alias of `` a`b `` (\\[x\\]\\.meeko:5)', 'El nombre y el archivo no pueden inyectar Markdown')
 	const markdown = hoverMarkdown(group, (item) => `command:edit?${item.id}`)
 	assert.match(markdown, /Modal · meeko\\-4 · tab1 · alias of `dialogOpen` \(lab\\\.meeko:5\)/)
-	const [principal] = groupSignals([signal({ id: alias.id, instanceId: 'meeko-5', component: 'lab', name: 'dialogOpen', file: alias.file, line: 5, column: 8, json: 'true' })], alias.file, true)
+	const [principal] = groupSignals([signal({ id: alias.id, column: 8, component: 'lab', file: alias.file, instanceId: 'meeko-5', json: 'true', line: 5, name: 'dialogOpen' })], alias.file, true)
 	assert.ok(principal)
 	assert.equal(inlineText(principal), 'dialogOpen = true', 'La principal no lleva marca')
 })

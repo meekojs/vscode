@@ -7,7 +7,7 @@ import { asRecord, errorMessage } from '../../shared/values'
  * - `yield`: dejarlo al siguiente proveedor, el de TypeScript.
  * - `refuse`: no renombrar nada y mostrar `message`.
  */
-export type RenameOutcome<Edit> = { readonly kind: 'edit'; readonly edit: Edit } | { readonly kind: 'yield' } | { readonly kind: 'refuse'; readonly message: string }
+export type RenameOutcome<Edit> = { readonly edit: Edit; readonly kind: 'edit' } | { readonly kind: 'refuse'; readonly message: string } | { readonly kind: 'yield' }
 
 /** Códigos JSON-RPC de un servidor al que no se le pudo preguntar: `MethodNotFound`, `PendingResponseRejected` y `ConnectionInactive`. */
 const unavailableCodes: readonly unknown[] = [-32601, -32097, -32096]
@@ -23,7 +23,7 @@ const unavailableCodes: readonly unknown[] = [-32601, -32097, -32096]
 export async function renameOutcome<Edit>(request: Promise<Edit | null>): Promise<RenameOutcome<Edit>> {
 	try {
 		const edit = await request
-		return edit === null ? { kind: 'yield' } : { kind: 'edit', edit }
+		return edit === null ? { kind: 'yield' } : { edit, kind: 'edit' }
 	} catch (error) {
 		return unavailableCodes.includes(asRecord(error)?.['code']) ? { kind: 'yield' } : { kind: 'refuse', message: errorMessage(error) }
 	}

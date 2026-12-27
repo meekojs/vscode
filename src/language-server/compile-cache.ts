@@ -18,5 +18,5 @@ export function compileCacheFolder(storage: string, version: string): string {
 export async function removeStaleCompileCaches(storage: string, version: string): Promise<void> {
 	const root = join(storage, folderName)
 	const folders = await readdir(root).catch(() => [])
-	await Promise.allSettled(folders.filter((name) => name !== version).map((name) => rm(join(root, name), { recursive: true, force: true })))
+	await Promise.allSettled(folders.filter((name) => name !== version).map((name) => rm(join(root, name), { force: true, recursive: true })))
 }

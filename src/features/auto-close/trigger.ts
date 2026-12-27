@@ -2,22 +2,22 @@ import { isMeekoDocument } from '../../shared/meeko'
 
 /** Posición de un documento, con la forma de `vscode.Position` pero sin depender de `vscode`. */
 export interface TagClosePosition {
-	readonly line: number
 	readonly character: number
+	readonly line: number
 }
 
 /** Un cambio de contenido de `vscode.TextDocumentChangeEvent`: sólo lo que decide el cierre de etiquetas. */
 export interface TagCloseChange {
-	readonly text: string
 	readonly rangeLength: number
+	readonly text: string
 }
 
 /** Lo que el cierre automático necesita saber de un cambio de documento. */
 export interface TagCloseEvent<Change extends TagCloseChange = TagCloseChange> {
+	readonly changes: readonly Change[]
 	readonly languageId: string
 	/** `'undo'` o `'redo'` cuando el cambio viene de deshacer o rehacer. */
 	readonly reason: 'redo' | 'undo' | undefined
-	readonly changes: readonly Change[]
 }
 
 /**
@@ -34,19 +34,19 @@ export function tagCloseTrigger<Change extends TagCloseChange>(event: TagCloseEv
 
 /** Dónde queda el cursor tras escribir el carácter: una columna después del inicio del cambio. */
 export function tagClosePosition(start: TagClosePosition): TagClosePosition {
-	return { line: start.line, character: start.character + 1 }
+	return { character: start.character + 1, line: start.line }
 }
 
 /** Estado del editor cuando llega la respuesta del servidor. */
 export interface TagCloseResponse {
-	readonly snippet: string | null | undefined
-	/** El editor activo sigue mostrando el documento que hizo la petición. */
-	readonly sameDocument: boolean
-	readonly requestedVersion: number
 	readonly currentVersion: number
-	readonly requestedPosition: TagClosePosition
 	/** El cursor del editor activo, o `undefined` sin editor. */
 	readonly cursor: TagClosePosition | undefined
+	readonly requestedPosition: TagClosePosition
+	readonly requestedVersion: number
+	/** El editor activo sigue mostrando el documento que hizo la petición. */
+	readonly sameDocument: boolean
+	readonly snippet: null | string | undefined
 }
 
 /**

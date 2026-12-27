@@ -83,7 +83,7 @@ export class DevDirectory {
 		this.watchers = []
 	}
 
-	private watch(directory: string, changed: (name: string | null) => void): void {
+	private watch(directory: string, changed: (name: null | string) => void): void {
 		try {
 			const watcher = watch(directory, { persistent: false }, (_event, name) => changed(name))
 			watcher.on('error', (error) => this.handlers.log?.(`Meeko live: se dejó de vigilar ${directory}: ${error.message}`))

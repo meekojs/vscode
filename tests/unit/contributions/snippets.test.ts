@@ -10,9 +10,9 @@ import { test } from 'node:test'
 import { projectRoot, readJson } from '../../../scripts/lib/project.ts'
 
 interface Snippet {
-	prefix: string | string[]
 	body: string[]
 	description: string
+	prefix: string | string[]
 }
 
 const manifest = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')) as {
@@ -117,12 +117,12 @@ test('expanded TypeScript snippets typecheck against the current Meeko API', { t
 			files.push(file)
 		}
 		const program = ts.createProgram(files, {
-			strict: true,
-			noEmit: true,
-			skipLibCheck: true,
-			target: ts.ScriptTarget.ESNext,
 			module: ts.ModuleKind.ESNext,
 			moduleResolution: ts.ModuleResolutionKind.Bundler,
+			noEmit: true,
+			skipLibCheck: true,
+			strict: true,
+			target: ts.ScriptTarget.ESNext,
 			types: [],
 		})
 		for (const file of files) {
@@ -135,6 +135,6 @@ test('expanded TypeScript snippets typecheck against the current Meeko API', { t
 			)
 		}
 	} finally {
-		await rm(directory, { recursive: true, force: true })
+		await rm(directory, { force: true, recursive: true })
 	}
 })

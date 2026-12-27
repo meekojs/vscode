@@ -14,20 +14,20 @@ export const executionZonesRequest = 'meeko/executionZones'
 const executionZonesSetting = 'editor.executionZones'
 
 /** Envía `meeko/executionZones`; `null` para un documento que el servidor no modela. */
-export type ZoneSource = (uri: string) => Promise<{ zones: ExecutionZoneItem[] } | null>
+export type ZoneSource = (uri: string) => Promise<null | { zones: ExecutionZoneItem[] }>
 
 /** Decoraciones de los tipos de zona, a partir de los colores que la extensión aporta a los temas. */
 function decorationTypes(extension: vscode.Uri): Record<ExecutionZoneKind, vscode.TextEditorDecorationType> {
-	const icon = (kind: ExecutionZoneKind, theme: 'light' | 'dark') => vscode.Uri.joinPath(extension, 'icons', 'zones', `${kind}-${theme}.svg`)
+	const icon = (kind: ExecutionZoneKind, theme: 'dark' | 'light') => vscode.Uri.joinPath(extension, 'icons', 'zones', `${kind}-${theme}.svg`)
 	const create = (kind: ExecutionZoneKind) =>
 		vscode.window.createTextEditorDecorationType({
-			isWholeLine: true,
 			backgroundColor: new vscode.ThemeColor(`meeko.executionZone.${kind}Background`),
-			rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
-			light: { gutterIconPath: icon(kind, 'light'), gutterIconSize: 'contain' },
 			dark: { gutterIconPath: icon(kind, 'dark'), gutterIconSize: 'contain' },
+			isWholeLine: true,
+			light: { gutterIconPath: icon(kind, 'light'), gutterIconSize: 'contain' },
+			rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 		})
-	return { server: create('server'), shared: create('shared'), browser: create('browser') }
+	return { browser: create('browser'), server: create('server'), shared: create('shared') }
 }
 
 /** Editores visibles del documento con la URI `key`. */

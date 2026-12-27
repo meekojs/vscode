@@ -30,10 +30,10 @@ export function registerServerStatus(state: (uri: vscode.Uri) => ServerState | u
 	const listener = vscode.window.onDidChangeActiveTextEditor(update)
 	return {
 		current: () => shown,
-		update,
 		dispose: () => {
 			listener.dispose()
 			item.dispose()
 		},
+		update,
 	}
 }

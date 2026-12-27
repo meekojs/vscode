@@ -8,17 +8,17 @@ import { editableValue, inlineText, parseEditedValue } from './model'
 
 /** Una señal publicada por una conexión. */
 export interface LiveEntry {
+	connection: BridgeConnection
 	/** Descriptor de la conexión; dos `meeko dev` pueden publicar el mismo ID de señal. */
 	key: string
-	connection: BridgeConnection
 	signal: EditorLiveSignal
 }
 
 /** Argumentos del comando; llegan de un enlace o de otra extensión, así que no se da por hecho su tipo. */
 export interface EditSignalArgument {
 	readonly id?: unknown
-	readonly json?: unknown
 	readonly bridge?: unknown
+	readonly json?: unknown
 }
 
 /** De dónde salen las señales que se editan. */
@@ -61,9 +61,9 @@ export async function editSignal(source: LiveSource, argument?: EditSignalArgume
 		if (group.signals.length > 1) {
 			const picked = await vscode.window.showQuickPick(
 				group.signals.map((candidate) => ({
-					label: `${candidate.component} · ${candidate.instanceId}`,
 					description: candidate.tab,
 					detail: inlineText({ ...group, signals: [candidate] }),
+					label: `${candidate.component} · ${candidate.instanceId}`,
 					signal: candidate,
 				})),
 				{ placeHolder: t('Instance of {0} to edit', group.name) },
@@ -82,13 +82,13 @@ export async function editSignal(source: LiveSource, argument?: EditSignalArgume
 		typeof argument?.json === 'string'
 			? argument.json
 			: await vscode.window.showInputBox({
-					title: `Meeko: ${target.signal.component}.${target.signal.name} (${target.signal.instanceId})`,
 					prompt: t('New value as JSON'),
-					value: editableValue(target.signal),
+					title: `Meeko: ${target.signal.component}.${target.signal.name} (${target.signal.instanceId})`,
 					validateInput: (value) => {
 						const parsed = parseEditedValue(value)
 						return parsed.ok ? undefined : parsed.error
 					},
+					value: editableValue(target.signal),
 				})
 	if (text === undefined) return
 	const parsed = parseEditedValue(text)

@@ -29,9 +29,9 @@ test('el registro de meeko dev dice si se arrancó sin puente, sólo en proyecto
 	assert.equal(isWorkspaceDevServerRecord('.meeko/dev/editor-bridge-4173.json'), false)
 	// Un meeko dev con puente, o anterior a 1.7.1, no escribe editorBridge.
 	assert.equal(bridgeOffFromRecord(JSON.stringify({ pid: 42, startedAt: '2026-10-29T00:00:00.000Z' })), undefined)
-	assert.deepEqual(bridgeOffFromRecord(JSON.stringify({ pid: 42, startedAt: 'x', editorBridge: false, editorBridgeReason: 'MEEKO_EDITOR_BRIDGE=0' })), { pid: 42, reason: 'MEEKO_EDITOR_BRIDGE=0' })
-	assert.deepEqual(bridgeOffFromRecord(JSON.stringify({ pid: 42, editorBridge: false })), { pid: 42, reason: 'no reason recorded' })
-	for (const invalid of ['', 'null', '{', JSON.stringify({ pid: -1, editorBridge: false }), JSON.stringify({ pid: '42', editorBridge: false })]) {
+	assert.deepEqual(bridgeOffFromRecord(JSON.stringify({ editorBridge: false, editorBridgeReason: 'MEEKO_EDITOR_BRIDGE=0', pid: 42, startedAt: 'x' })), { pid: 42, reason: 'MEEKO_EDITOR_BRIDGE=0' })
+	assert.deepEqual(bridgeOffFromRecord(JSON.stringify({ editorBridge: false, pid: 42 })), { pid: 42, reason: 'no reason recorded' })
+	for (const invalid of ['', 'null', '{', JSON.stringify({ editorBridge: false, pid: -1 }), JSON.stringify({ editorBridge: false, pid: '42' })]) {
 		assert.equal(bridgeOffFromRecord(invalid), undefined, invalid)
 	}
 })

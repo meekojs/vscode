@@ -3,9 +3,5 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@meekojs/meeko@2.10.0'
-  - '@meekojs/eslint-plugin@1.18.0'
-  - '@meekojs/prettier-plugin@1.18.0'
-
-# `typescript-eslint` pide `minimatch` 10, sin versión corregida, hasta la 8.73, y `@meekojs/eslint-plugin` fija la 8.72.
-overrides:
-  '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
+  - '@meekojs/eslint-plugin@2.0.1'
+  - '@meekojs/prettier-plugin@1.19.0'

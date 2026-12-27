@@ -3,32 +3,32 @@ export const globalKey = 'global'
 
 /** Cliente que debería existir para una carpeta del workspace, o el global. */
 export interface PlannedClient {
-	/** URI de la carpeta, o {@link globalKey}. */
-	readonly key: string
-	/** URI de la carpeta; `undefined` en el cliente global. */
-	readonly folder?: string
 	/**
 	 * Carpetas cuyos documentos atiende otro cliente: las anidadas dentro de esta carpeta, o todas
 	 * las del workspace en el cliente global. Si cambian, el cliente se reinicia para abrir y cerrar
 	 * los documentos que gana o pierde.
 	 */
 	readonly excluded: readonly string[]
+	/** URI de la carpeta; `undefined` en el cliente global. */
+	readonly folder?: string
+	/** URI de la carpeta, o {@link globalKey}. */
+	readonly key: string
 }
 
 export interface ClientPlanInput {
 	/** URIs de las carpetas del workspace, en su orden. */
 	readonly folders: readonly string[]
-	/** Hay algún documento abierto que no pertenece a ninguna carpeta. */
-	readonly looseDocuments: boolean
 	/** Compara las rutas `file:` sin distinguir mayúsculas; por defecto, sólo en Windows. */
 	readonly ignoreCase?: boolean
+	/** Hay algún documento abierto que no pertenece a ninguna carpeta. */
+	readonly looseDocuments: boolean
 }
 
 /** Clientes por arrancar, detener y conservar al reconciliar. */
 export interface ClientChanges {
-	readonly stop: string[]
-	readonly start: string[]
 	readonly keep: string[]
+	readonly start: string[]
+	readonly stop: string[]
 }
 
 function withSlash(uri: string): string {
@@ -62,11 +62,11 @@ export function insideFolder(folder: string, uri: string, ignoreCase = windows):
 export function planClients(input: ClientPlanInput): PlannedClient[] {
 	const ignoreCase = input.ignoreCase ?? windows
 	const planned: PlannedClient[] = input.folders.map((folder) => ({
-		key: folder,
-		folder,
 		excluded: input.folders.filter((other) => comparable(other, ignoreCase) !== comparable(folder, ignoreCase) && insideFolder(folder, other, ignoreCase)),
+		folder,
+		key: folder,
 	}))
-	if (!input.folders.length || input.looseDocuments) planned.push({ key: globalKey, excluded: [...input.folders] })
+	if (!input.folders.length || input.looseDocuments) planned.push({ excluded: [...input.folders], key: globalKey })
 	return planned
 }
 
@@ -79,7 +79,7 @@ export function planClients(input: ClientPlanInput): PlannedClient[] {
  * @param force Reinicia también los clientes sin cambios.
  */
 export function reconcileClients(running: ReadonlyMap<string, string>, wanted: ReadonlyMap<string, string>, force = false): ClientChanges {
-	const changes: ClientChanges = { stop: [], start: [], keep: [] }
+	const changes: ClientChanges = { keep: [], start: [], stop: [] }
 	for (const [key, signature] of running) {
 		if (!force && wanted.get(key) === signature) changes.keep.push(key)
 		else changes.stop.push(key)

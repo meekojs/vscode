@@ -4,8 +4,8 @@ import { test } from 'node:test'
 
 import { activeProviderExtensions, classSettingsForServer, legacyTailwindExtension, providersFromResponse, requestClassProviders } from '../../../src/language-server/class-providers'
 
-const tailwind = { name: 'Tailwind CSS', vscode: ['bradlc.vscode-tailwindcss'], languages: ['tailwindcss'] }
-const uno = { name: 'UnoCSS', vscode: ['antfu.unocss'], languages: [] }
+const tailwind = { languages: ['tailwindcss'], name: 'Tailwind CSS', vscode: ['bradlc.vscode-tailwindcss'] }
+const uno = { languages: [], name: 'UnoCSS', vscode: ['antfu.unocss'] }
 const active =
 	(...ids: string[]) =>
 	(id: string) =>
@@ -16,7 +16,7 @@ const decide = (settings: Record<string, unknown>, providers: readonly (typeof t
 
 test('the response of meeko/classProviders is read defensively', () => {
 	assert.deepEqual(providersFromResponse({ providers: [tailwind, uno] }), [tailwind, uno])
-	assert.deepEqual(providersFromResponse({ providers: [{ name: 'X', vscode: ['a.b', 3], languages: 'css' }, { vscode: [] }, null] }), [{ name: 'X', vscode: ['a.b'], languages: [] }])
+	assert.deepEqual(providersFromResponse({ providers: [{ languages: 'css', name: 'X', vscode: ['a.b', 3] }, { vscode: [] }, null] }), [{ languages: [], name: 'X', vscode: ['a.b'] }])
 	for (const value of [null, undefined, 'x', [], {}, { providers: 'x' }]) assert.deepEqual(providersFromResponse(value), [])
 })
 
@@ -31,9 +31,9 @@ test('the extension reports the active extensions of the declared providers and 
 	assert.deepEqual(activeProviderExtensions([tailwind, uno, { ...tailwind, name: 'Again' }], active('bradlc.vscode-tailwindcss', 'antfu.unocss')), ['bradlc.vscode-tailwindcss', 'antfu.unocss'])
 	assert.deepEqual(activeProviderExtensions([tailwind], active()), [])
 	// The user settings pass through; an empty list still says that this client knows the providers.
-	assert.deepEqual(classSettingsForServer({ completion: 'auto', hover: 'on' }, [tailwind], active(legacyTailwindExtension)), { completion: 'auto', hover: 'on', activeExtensions: ['bradlc.vscode-tailwindcss'], tailwindActive: true })
+	assert.deepEqual(classSettingsForServer({ completion: 'auto', hover: 'on' }, [tailwind], active(legacyTailwindExtension)), { activeExtensions: ['bradlc.vscode-tailwindcss'], completion: 'auto', hover: 'on', tailwindActive: true })
 	assert.deepEqual(classSettingsForServer(null, [], active(legacyTailwindExtension)), { activeExtensions: [], tailwindActive: true }, 'tailwindActive as before 1.12, whatever the project declares')
-	assert.deepEqual(classSettingsForServer({ completion: 'on' }, [uno], active()), { completion: 'on', activeExtensions: [], tailwindActive: false })
+	assert.deepEqual(classSettingsForServer({ completion: 'on' }, [uno], active()), { activeExtensions: [], completion: 'on', tailwindActive: false })
 })
 
 test('new extension with a new server: the project decides which extension takes its generated classes', () => {

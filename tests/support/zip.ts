@@ -2,9 +2,9 @@ import { deflateRawSync } from 'node:zlib'
 
 /** Una entrada de un ZIP de prueba; sin `mode`, el directorio central no declara permisos. */
 export interface ZipItem {
-	readonly name: string
 	readonly content: string
 	readonly mode?: number
+	readonly name: string
 }
 
 /** Un ZIP como los de vsce: entradas comprimidas, modos Unix en el directorio central y entradas de carpeta. */
