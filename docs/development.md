@@ -89,6 +89,7 @@ En `src/` los imports relativos van sin extensión. En `scripts/` y `tests/host/
 
 - **La activación no espera a los servidores.** VS Code retiene los comandos hasta que termina `activate`, así que no se debe añadir ahí ningún `await`. Las pruebas que necesitan el servidor esperan `api.ready`.
 - **Caché de compilación.** Los servidores arrancan con `NODE_COMPILE_CACHE` en la carpeta global de la extensión, una por versión. Se llena al cerrarse el servidor, de modo que el primer arranque tras una actualización no la aprovecha. El modo de depuración no la usa.
+- **Los worktrees de git no llegan al servidor.** Cada cambio en `.claude/worktrees/*` le haría recargar el proyecto abierto y comprobar entera la otra copia, y formatear al guardar pasaba de 0,3 s a entre 5 y 14 s. `linked-worktrees.ts` descarta esos cambios hasta que se abre un archivo del worktree.
 - **El paquete no se minifica.** Se midió y no acelera ni la carga del cliente ni el arranque del servidor, y haría ilegibles las trazas de error.
 
 Medidas en Linux x64 (mediana de seis aperturas con VS Code 1.150 y el servidor del proyecto):

@@ -60,6 +60,8 @@ const suites: Readonly<Record<string, Suite>> = {
 				...contractFolder('site/nested', '99.0.0'),
 				...contractFolder('old', '2.8.0'),
 				'all.code-workspace': JSON.stringify({ folders: [{ path: 'site' }, { path: 'site/nested' }, { path: 'old' }] }),
+				'site/.claude/worktrees/task/.git': 'gitdir: /work/site/.git/worktrees/task\n',
+				'site/.claude/worktrees/task/task.ts': 'export const task = 1\n',
 			})
 			return { workspace: join(workspace, 'all.code-workspace') }
 		},

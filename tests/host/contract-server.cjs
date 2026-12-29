@@ -38,6 +38,7 @@ process.on('message', ({ id, method, params }) => {
 	if (method === 'exit') process.exit(0)
 	if (!method) return
 	appendFileSync(join(__dirname, 'received.jsonl'), `${JSON.stringify({ method, params })}\n`)
+	if (method === 'initialized') process.send({ id: 'watchers', jsonrpc: '2.0', method: 'client/registerCapability', params: { registrations: [{ id: 'watchers', method: 'workspace/didChangeWatchedFiles', registerOptions: { watchers: [{ globPattern: '**/*.ts' }] } }] } })
 	if (id === undefined) return
 	try {
 		const answer = answers[method]
