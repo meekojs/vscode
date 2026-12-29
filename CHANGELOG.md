@@ -1,7 +1,10 @@
 # Cambios de Meeko Language
 
-## Sin publicar
+## [2.7.0] - 2026-12-29
 
+El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.16. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.16 para tener las mejoras de formato.
+
+- Formatear un `.meeko` al guardar ya no espera a que se recargue el proyecto de TypeScript, y las comprobaciones esperan a que termine el formato. En una aplicación de 448 componentes, guardar justo después de que cambiara otro archivo del proyecto baja de unos 10 s a unos 0,4 s ([meeko#1196](https://github.com/meekojs/meeko/issues/1196)).
 - Guardar un `.meeko` ya no espera varios segundos cuando cambian archivos en un worktree de git dentro de la carpeta abierta, como los de `.claude/worktrees/`. El servidor sólo atiende los cambios de un worktree si hay abierto alguno de sus archivos ([meeko#1195](https://github.com/meekojs/meeko/issues/1195)).
 
 ## [2.6.0] - 2026-12-27
