@@ -20,6 +20,8 @@ export interface MiddlewareOwner {
 	client(): LanguageClient | undefined
 	/** El cliente global: su servidor no recibe ninguna carpeta del workspace. */
 	readonly detached: boolean
+	/** Si un cambio en disco no afecta a ningún proyecto del servidor; véase `LinkedWorktrees`. */
+	ignoresChange(uri: vscode.Uri): boolean
 	/** Clave del cliente: la URI de su carpeta, o la global. */
 	readonly key: string
 	/** Si este cliente muestra los `count` diagnósticos de `uri`. */
@@ -66,11 +68,6 @@ export function clientMiddleware(owner: MiddlewareOwner): Middleware {
 			const announced = announces(owner.client()?.initializeResult?.capabilities, 'scriptRename')
 			return next(type, announced ? withUnsavedScripts(typeof type === 'string' ? type : type.method, params, openScripts) : params, token)
 		},
-		// `workspace/didChangeWatchedFiles` no se filtra por propietario: el cliente envía a su servidor todos
-		// los eventos de sus observadores y el middleware no puede interceptarlos. Cada servidor conserva
-		// sólo las rutas bajo las raíces de sus proyectos (`MeekoProject.filesChanged`), y necesita también
-		// los archivos de otras carpetas: una carpeta externa resuelve importaciones hacia una anidada y
-		// viceversa, así que descartarlos dejaría programas obsoletos.
 		workspace: {
 			...ownedFiles(owns),
 			configuration: async (params, token, next) => {
@@ -85,6 +82,9 @@ export function clientMiddleware(owner: MiddlewareOwner): Middleware {
 					}),
 				)
 			},
+			// No se filtra por propietario: una carpeta externa resuelve importaciones hacia una anidada y
+			// viceversa, así que descartar los cambios de otra dejaría programas obsoletos.
+			didChangeWatchedFile: (event, next) => (owner.ignoresChange(vscode.Uri.parse(event.uri)) ? Promise.resolve() : next(event)),
 			...(owner.detached ? { didChangeWorkspaceFolders: () => Promise.resolve(), workspaceFolders: () => null } : {}),
 		},
 	}

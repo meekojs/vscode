@@ -20,6 +20,7 @@ import { compileCacheFolder, removeStaleCompileCaches } from './compile-cache'
 import { DiagnosticOwners } from './diagnostic-owners'
 import { looseComponent, looseSchemes, ownerOf } from './document-owner'
 import { DetachedLanguageClient, MeekoLanguageClient } from './language-client'
+import { LinkedWorktrees } from './linked-worktrees'
 import { resolveLanguageServer } from './server-resolution'
 import { initializationOptions } from './server-settings'
 
@@ -106,6 +107,7 @@ function down(entry: ClientEntry): boolean {
 export class LanguageServers {
 	private readonly entries = new Map<string, ClientEntry>()
 	private readonly diagnosticOwners = new DiagnosticOwners()
+	private readonly worktrees = new LinkedWorktrees()
 	private readonly compileCache: string
 	private readonly idleGlobal = new Debouncer(idleGlobalDelay)
 	private pending: Promise<void> = Promise.resolve()
@@ -121,6 +123,7 @@ export class LanguageServers {
 		const { version } = context.extension.packageJSON as { version: string }
 		this.compileCache = compileCacheFolder(storage, version)
 		void removeStaleCompileCaches(storage, version)
+		for (const document of vscode.workspace.textDocuments) this.trackWorktree(document)
 	}
 
 	/** Servidor de la primera carpeta que tiene uno en marcha. */
@@ -204,8 +207,13 @@ export class LanguageServers {
 		return entry ? { folder: entry.name, resolution: entry.resolution, state: entry.state, ...(entry.error === undefined ? {} : { error: entry.error }) } : undefined
 	}
 
+	private trackWorktree({ uri }: vscode.TextDocument): void {
+		if (uri.scheme === 'file') this.worktrees.opened(uri.fsPath)
+	}
+
 	/** El cliente global arranca con el primer `.meeko` abierto fuera de las carpetas del workspace. */
 	documentOpened(document: vscode.TextDocument): void {
+		this.trackWorktree(document)
 		// También con un cliente global: el refresco que lo detiene puede estar en cola, y se ejecuta primero.
 		if (this.disposed || !looseComponent(document)) return
 		void this.refresh().catch(() => undefined)
@@ -384,6 +392,7 @@ export class LanguageServers {
 			middleware: clientMiddleware({
 				client: () => entry.client,
 				detached: folder === undefined,
+				ignoresChange: (uri) => folder?.uri.scheme === 'file' && uri.scheme === 'file' && this.worktrees.ignores(folder.uri.fsPath, uri.fsPath),
 				key: entry.key,
 				routeDiagnostics: (uri, count) => this.routeDiagnostics(entry, uri, count),
 			}),

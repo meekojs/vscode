@@ -1,5 +1,9 @@
 # Cambios de Meeko Language
 
+## Sin publicar
+
+- Guardar un `.meeko` ya no espera varios segundos cuando cambian archivos en un worktree de git dentro de la carpeta abierta, como los de `.claude/worktrees/`. El servidor sólo atiende los cambios de un worktree si hay abierto alguno de sus archivos ([meeko#1195](https://github.com/meekojs/meeko/issues/1195)).
+
 ## [2.6.0] - 2026-12-27
 
 El servidor de lenguaje incluido es el de `@meekojs/meeko` 2.12. Un proyecto con Meeko instalado usa el de su versión: actualízalo a la 2.12 para tener las mejoras de memoria y velocidad.

@@ -1,7 +1,7 @@
 // Lo que la extensión pide a un servidor que anuncia sus funciones, y a uno que no anuncia ninguna, con el
 // proveedor de TypeScript de VS Code activo. El servidor es `contract-server.cjs`.
 const assert = require('node:assert/strict')
-const { existsSync, readFileSync } = require('node:fs')
+const { existsSync, readFileSync, writeFileSync } = require('node:fs')
 const path = require('node:path')
 const vscode = require('vscode')
 
@@ -126,6 +126,17 @@ exports.run = async function run() {
 	await vscode.window.showTextDocument(script.document)
 	await vscode.commands.executeCommand('workbench.action.files.revert')
 
+	// Los cambios de un worktree de git no llegan al servidor de la carpeta hasta que se abre uno de sus archivos.
+	const task = uri(site, '.claude/worktrees/task/task.ts')
+	const changed = () => received(site, 'workspace/didChangeWatchedFiles').flatMap(({ params }) => params.changes.map((change) => path.basename(vscode.Uri.parse(change.uri).fsPath)))
+	writeFileSync(task.fsPath, 'export const task = 2\n')
+	writeFileSync(uri(site, 'own.ts').fsPath, 'export const own = 1\n')
+	await eventually(() => changed().includes('own.ts'), 'The changes of the project must reach its server')
+	assert.ok(!changed().includes('task.ts'), 'The changes of an unopened worktree must not reach the server')
+	await vscode.workspace.openTextDocument(task)
+	writeFileSync(task.fsPath, 'export const task = 3\n')
+	await eventually(() => changed().includes('task.ts'), 'The changes of an opened worktree must reach the server')
+
 	// Dependencias reactivas: apagadas por defecto; al encenderlas siguen al cursor.
 	const card = uri(site, 'Card.meeko')
 	const editor = await vscode.window.showTextDocument(card)
@@ -142,5 +153,5 @@ exports.run = async function run() {
 
 	// El servidor que no anuncia nada no recibió ninguna petición nueva.
 	for (const method of ['meeko/scriptReferences', 'meeko/scriptRename', 'meeko/reactivityDependencies', 'textDocument/rangeFormatting', 'workspace/willRenameFiles']) assert.deepEqual(received(old, method), [], method)
-	process.stdout.write('Meeko contract host: announced features, script references and rename, single formatters and file owners verified.\n')
+	process.stdout.write('Meeko contract host: announced features, script references and rename, single formatters, file owners and worktree changes verified.\n')
 }
